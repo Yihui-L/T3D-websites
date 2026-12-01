@@ -1,0 +1,56 @@
+[grid]
+  N_radial = 9
+  rho_edge = 0.7
+  flux_label = "rminor"
+
+[geometry]
+  geo_option = "basic"
+  AspectRatio = 11.094684
+
+[rescale]
+  a_minor = 0.4944169514883973
+  Ba = 2.604314434366249
+
+[time]
+  use_SI = true
+  alpha = 1.0
+  dtau = 0.001
+  dtau_max = 0.005
+  t_max = 1.0
+  rms_converged = 0.0
+  newton_threshold = 1e-9
+  newton_tolerance = 1e-8
+  max_newton_iter = 12
+
+[[model]]
+  model = "ReLU"
+  D_neo = 0.0
+  power = 1.0
+  noise = 0.0
+
+[[species]]
+  type = "hydrogen"
+  density = {core = 0.35, edge = 0.29, alpha = 1, evolve = false}
+  temperature = {core = 1.0, edge = 0.8, evolve = true}
+  density_relu_flux = {slope = 0.0}
+  pressure_relu_flux = {critical_gradient = 0.1, slope = 1.2}
+
+[[species]]
+  type = "electron"
+  density = {core = 0.35, edge = 0.29, alpha = 1, evolve = false}
+  temperature = {core = 1.0, edge = 0.8, evolve = true}
+  density_relu_flux = {slope = 0.0}
+  pressure_relu_flux = {critical_gradient = 0.1, slope = 1.2}
+  aux_power_source = {shape = "gaussian", center = 0.0, width = 0.15, integrated = 0.2}
+
+[physics]
+  collisions = true
+  alpha_heating = false
+  radiation = false
+  bremsstrahlung = false
+  turbulent_exchange = false
+  update_equilibrium = false
+
+[log]
+  output_netcdf = true
+  output_adios2 = false

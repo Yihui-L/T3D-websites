@@ -43,12 +43,10 @@
       </ul>
     </section>
     <section>
-      <h2><a href="../W7X-ReLU-lyh/">算例</a></h2>
+      <h2><a href="home.html#cases">算例</a></h2>
       <ul>
         <li><a href="../W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></li>
-        <li><a href="../W7X-ReLU-lyh/#evolution">剖面演化</a></li>
-        <li><a href="../W7X-ReLU-lyh/#comparison">终态与功率平衡</a></li>
-        <li><a href="../W7X-ReLU-lyh/#data">数据与复现</a></li>
+        <li><a href="../W7X-ReLU-TeTi/">ReLU 电子与离子双温度输运</a></li>
       </ul>
     </section>
   </nav>
@@ -58,8 +56,13 @@
   <main id="main" class="document"><header class="cover"><h1>T3D 径向输运手册</h1><p>T3D 在给定的磁面几何上推进各组分的密度和压强。粒子与能量如何在壳层中积累，取决于局部源项和相邻磁面之间的净通量。</p></header><dl class="reading-list">
 <div><dt><a href="./">源码知识</a></dt><dd>沿着物理模型、平衡输入、通量闭合与离散求解，追踪一次输运步的输入与输出。</dd></div>
 <div><dt><a href="changes.html">T3D-lyh 改动记录</a></dt><dd>按计算环节查阅 48 项维护改动，核对它们如何影响求解、诊断和重启。</dd></div>
-<div><dt><a href="../W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></dt><dd>在同一 VMEC 平衡上比较两个版本的氢离子温度、穿面热功率和离散守恒。</dd></div>
-</dl></main>
+</dl>
+    <section aria-labelledby="cases"><h2 id="cases">算例</h2>
+      <dl class="reading-list">
+        <div><dt><a href="../W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></dt><dd>固定 VMEC 平衡和电子温度，对照两个版本的氢离子温度、穿面热功率和离散守恒。</dd></div>
+        <div><dt><a href="../W7X-ReLU-TeTi/">ReLU 电子与离子双温度输运</a></dt><dd>在 W7-X 尺度的解析几何上给电子施加 200 kW 高斯热源，同时推进电子和氢离子温度，跟踪碰撞换热与向外输运。</dd></div>
+      </dl>
+    </section></main>
   <footer class="doc-footer"><a href="home.html">T3D 径向输运手册</a><span><a href="GPL-3.0.txt">GNU GPLv3</a></span></footer>
 </div></div>
 </body>
