@@ -3,46 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="T3D-lyh · 完整输入参数">
+  <meta name="description" content="输入参数索引 · T3D 径向输运手册">
   <link rel="canonical" href="https://yihui-l.github.io/T3D-websites/Source-Code/parameters.html">
-  <title>完整输入参数 · 文档</title>
+  <title>输入参数索引 · T3D 手册</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="parameters.js"></script>
   <script defer src="docs-ui.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
-<div class="doc-mobile">
-  <button type="button" data-doc-toggle aria-controls="doc-sidebar" aria-expanded="false" hidden>☰ 目录</button>
-  <a href="home.html">T3D-lyh</a>
-</div>
-<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="文档侧栏">
+<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录">
   <div class="side-head">
-    <a href="home.html" class="side-brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/></svg>T3D-lyh</a>
-    <p class="side-version">d5ac1fe · 源码与算例</p>
+    <a href="home.html" class="side-brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/></svg><span>T3D <small>径向输运手册</small></span></a>
     <form class="side-search" role="search" action="search.html" method="get">
-      <input type="search" name="q" placeholder="搜索文档" aria-label="搜索全部文档" required>
+      <input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required>
     </form>
   </div>
-  <nav class="side-toc" aria-label="分组导航"><p>文档</p><ul><li><a href="home.html">站点总览</a></li><li><a href="./">T3D-lyh 源码手册</a></li><li><a href="parameters.html" aria-current="page">完整输入参数</a></li></ul><p>手册章节</p><ul class="side-chapters"><li><a href="transport.html">输运方程与数值求解</a></li><li><a href="geometry.html">平衡与几何</a></li><li><a href="physics.html">物理源项与反馈</a></li><li><a href="closures.html">通量模型与并行调度</a></li><li><a href="io.html">输入、重启与诊断输出</a></li></ul><p>本页目录</p><details open><summary>核心输入</summary><ul><li><a href="#%E5%BE%84%E5%90%91%E7%BD%91%E6%A0%BC-grid">径向网格 <code>[grid]</code></a></li><li><a href="#%E6%97%B6%E9%97%B4%E6%8E%A8%E8%BF%9B-time">时间推进 <code>[time]</code></a></li><li><a href="#%E5%B9%B3%E8%A1%A1%E5%87%A0%E4%BD%95-geometry">平衡几何 <code>[geometry]</code></a></li><li><a href="#%E5%B0%BA%E5%AF%B8%E4%B8%8E%E7%A3%81%E5%9C%BA%E7%BC%A9%E6%94%BE-rescale">尺寸与磁场缩放 <code>[rescale]</code></a></li><li><a href="#%E7%BB%84%E5%88%86-species">组分 <code>[[species]]</code></a></li><li><a href="#%E5%86%85%E7%BD%AE%E7%89%A9%E7%90%86-physics">内置物理 <code>[physics]</code></a></li><li><a href="#%E8%BF%90%E8%A1%8C%E4%B8%AD%E5%8F%8D%E9%A6%88-time_dependence">运行中反馈 <code>[time_dependence]</code></a></li><li><a href="#%E6%95%B0%E6%8D%AE%E6%96%87%E4%BB%B6-import">数据文件 <code>[import]</code></a></li><li><a href="#%E7%BB%93%E6%9E%9C%E4%B8%8E%E6%A3%80%E6%9F%A5%E7%82%B9-log">结果与检查点 <code>[log]</code></a></li><li><a href="#%E9%80%9A%E9%87%8F%E6%A8%A1%E5%9E%8B-model-%E4%B8%8E%E5%A4%96%E9%83%A8%E6%BA%90-source">通量模型 <code>[[model]]</code> 与外部源 <code>[[source]]</code></a></li></ul></details><details><summary>模型与外部源</summary><ul><li><a href="#%E6%A8%A1%E5%9E%8B%E9%80%89%E6%8B%A9%E4%B8%8E%E9%80%9A%E7%94%A8%E7%BA%A6%E5%AE%9A">模型选择与通用约定</a></li><li><a href="#relu-%E5%8F%82%E6%95%B0%E5%8C%96%E9%80%9A%E9%87%8F">ReLU — 参数化通量</a></li><li><a href="#changhinton-%E8%A7%A3%E6%9E%90%E6%96%B0%E7%BB%8F%E5%85%B8%E7%A6%BB%E5%AD%90%E7%83%AD%E9%80%9A%E9%87%8F">ChangHinton — 解析新经典离子热通量</a></li><li><a href="#rr-rechester-rosenbluth-%E5%9E%8B%E7%94%B5%E5%AD%90%E7%83%AD%E9%80%9A%E9%87%8F%E8%A1%A5%E9%A1%B9">RR — Rechester–Rosenbluth 型电子热通量补项</a></li><li><a href="#powerbalance-%E5%8A%9F%E7%8E%87%E4%B8%8E%E7%B2%92%E5%AD%90%E5%B9%B3%E8%A1%A1%E9%80%9A%E9%87%8F">PowerBalance — 功率与粒子平衡通量</a></li><li><a href="#import-%E6%96%87%E4%BB%B6%E7%BB%99%E5%AE%9A%E7%A9%BF%E9%9D%A2%E9%80%9A%E9%87%8F">Import — 文件给定穿面通量</a></li><li><a href="#gx-%E9%99%80%E8%9E%BA%E5%8A%A8%E7%90%86%E5%AD%A6%E9%80%9A%E9%87%8F">GX — 陀螺动理学通量</a></li><li><a href="#gs2-ql-%E7%BA%BF%E6%80%A7%E9%99%80%E8%9E%BA%E5%8A%A8%E7%90%86%E5%AD%A6%E8%B0%B1%E4%B8%8E%E5%87%86%E7%BA%BF%E6%80%A7%E9%80%9A%E9%87%8F">GS2-QL — 线性陀螺动理学谱与准线性通量</a></li><li><a href="#sfincs-%E5%B1%80%E5%9F%9F%E6%96%B0%E7%BB%8F%E5%85%B8%E9%80%9A%E9%87%8F">SFINCS — 局域新经典通量</a></li><li><a href="#knosos-%E4%BB%BF%E6%98%9F%E5%99%A8%E6%96%B0%E7%BB%8F%E5%85%B8%E9%80%9A%E9%87%8F">KNOSOS — 仿星器新经典通量</a></li><li><a href="#neo-gacode-%E8%BD%B4%E5%AF%B9%E7%A7%B0%E6%96%B0%E7%BB%8F%E5%85%B8%E9%80%9A%E9%87%8F">NEO — GACODE 轴对称新经典通量</a></li><li><a href="#beams3d-%E5%A4%96%E9%83%A8%E4%B8%AD%E6%80%A7%E6%9D%9F%E6%BA%90%E9%A1%B9">BEAMS3D — 外部中性束源项</a></li></ul></details><p>验证与源码</p><ul><li><a href="../W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></li><li><a href="SOURCE_VERSION.md">维护版版本记录</a></li><li><a href="https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh">GitHub 源码快照</a></li><li><a href="https://t3d.readthedocs.io/en/latest/">上游 T3D 文档</a></li></ul></nav>
+  <nav class="side-toc" aria-label="全站目录">
+    <section>
+      <h2><a href="./">源码知识</a></h2>
+      <ul>
+        <li><a href="transport.html">输运方程与守恒</a></li>
+        <li><a href="geometry.html">输入平衡与几何</a></li>
+        <li><a href="physics.html">物理源项与反馈</a></li>
+        <li><a href="closures.html">通量闭合与后端</a></li>
+        <li><a href="transport.html#numerics">离散与时间推进</a></li>
+        <li><a href="io.html">输入、重启与输出</a></li>
+        <li><a href="parameters.html" aria-current="page">输入参数索引</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="changes.html">T3D-lyh 改动记录</a></h2>
+      <ul>
+        <li><a href="changes.html#revisions">修订沿革</a></li>
+        <li><a href="changes.html#transport">输运离散与组分约束</a></li>
+        <li><a href="changes.html#geometry">平衡与几何度量</a></li>
+        <li><a href="changes.html#physics">物理源项与反馈</a></li>
+        <li><a href="changes.html#closures">通量与并行调度</a></li>
+        <li><a href="changes.html#io">输入、重启与诊断</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="../W7X-ReLU-lyh/">算例</a></h2>
+      <ul>
+        <li><a href="../W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></li>
+        <li><a href="../W7X-ReLU-lyh/#evolution">剖面演化</a></li>
+        <li><a href="../W7X-ReLU-lyh/#comparison">终态与功率平衡</a></li>
+        <li><a href="../W7X-ReLU-lyh/#data">数据与复现</a></li>
+      </ul>
+    </section>
+  </nav>
 </aside>
-<div class="doc-body" id="top">
-  <div class="doc-sheet">
-    <nav class="crumbs" aria-label="面包屑"><ol><li><a href="home.html">文档</a></li><li aria-current="page">完整输入参数</li></ol><a href="https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/PARAMETERS.md">查看页面源文件</a></nav>
-    <nav class="page-turn top" aria-label="顶部前后页"><a href="io.html" rel="prev">← 上一页：输入、重启与诊断输出</a><a href="../W7X-ReLU-lyh/" rel="next" class="doc-next">下一页：W7-X ReLU 离子热输运 →</a></nav>
-    <main class="document parameter-content" id="main">
-      <p class="doc-kind">参数参考</p>
+<div class="doc-body" id="top"><div class="doc-sheet">
+  <nav class="crumbs" aria-label="面包屑"><a href="home.html">手册首页</a> <span>/</span> <a href="./">源码知识</a> <span>/</span> 输入参数索引</nav>
+  <main class="document parameter-content" id="main">
+
       <div class="hero">
-      <p class="kicker">T3D-LYH · REFERENCE</p>
+
       <h1>完整输入参数</h1>
       <p>适用于维护版 <code>d5ac1fe</code>。按组列出类型、默认值、可选值、单位和约束；外部程序自身的原生模板键不属于 T3D 主输入。</p>
-      <div class="actions"><a href="./">返回源码手册</a><a href="../W7X-ReLU-lyh/">官方算例</a><a href="PARAMETERS.md">Markdown 版本</a></div>
+
     </div>
     <form class="toolbar param-toolbar" role="search" hidden>
       <label for="param-search">查找参数（键名、模型或单位）</label>
       <input type="search" id="param-search" placeholder="如 dtau、GX、heat_flux" autocomplete="off">
       <output id="param-status" for="param-search" aria-live="polite"></output>
-    </form>
+    </form><nav class="param-index" aria-label="参数分组"><a href="#径向网格-grid">径向网格 [grid]</a><a href="#时间推进-time">时间推进 [time]</a><a href="#平衡几何-geometry">平衡几何 [geometry]</a><a href="#尺寸与磁场缩放-rescale">尺寸与磁场缩放 [rescale]</a><a href="#组分-species">组分 [[species]]</a><a href="#内置物理-physics">内置物理 [physics]</a><a href="#运行中反馈-time_dependence">运行中反馈 [time_dependence]</a><a href="#数据文件-import">数据文件 [import]</a><a href="#结果与检查点-log">结果与检查点 [log]</a><a href="#通量模型-model-与外部源-source">通量模型 [[model]] 与外部源 [[source]]</a></nav>
     <p>本表逐项对应 <code>T3D-lyh d5ac1fe</code> 主驱动所读取的 TOML 配置。默认等于省略该项的结果；<strong>未设</strong>表示应省略，不应在 TOML 中写 <code>null</code>。布尔下文均取 <code>true</code> / <code>false</code>；除另注外，文件路径按运行时工作目录解析。<code>[[species]]</code>、<code>[[model]]</code>、<code>[[source]]</code> 是数组表，<code>[import]</code> 等是单表。后端模板自己的 TOML 或 Fortran namelist 不属于 T3D 顶层参数。</p>
 <section class="topic param-group" aria-labelledby="径向网格-grid">
 <h2 id="径向网格-grid">径向网格 <code>[grid]</code><a href="#%E5%BE%84%E5%90%91%E7%BD%91%E6%A0%BC-grid" class="headerlink" aria-label="本段链接">¶</a></h2>
@@ -417,9 +443,9 @@
 </section>
     <footer class="site-footer">T3D-lyh · 参数依据维护版源码，单位与符号约定见<a href="io.html">输入输出</a>。</footer>
     </main>
-    <nav class="page-turn bottom" aria-label="底部前后页"><a href="io.html" rel="prev">← 上一页：输入、重启与诊断输出</a><a href="../W7X-ReLU-lyh/" rel="next" class="doc-next">下一页：W7-X ReLU 离子热输运 →</a></nav>
-    <footer class="doc-footer">T3D-lyh · 源码 <code>d5ac1fe</code> · <a href="GPL-3.0.txt">GNU GPLv3</a> · <a href="home.html">返回总览</a></footer>
-  </div>
-</div>
+  <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="io.html">上一页 · 输入、重启与输出</a>
+<a rel="next" href="changes.html">下一页 · T3D-lyh 改动记录</a></nav>
+  <footer class="doc-footer"><a href="home.html">T3D 径向输运手册</a><span><a href="GPL-3.0.txt">GNU GPLv3</a></span></footer>
+</div></div>
 </body>
 </html>

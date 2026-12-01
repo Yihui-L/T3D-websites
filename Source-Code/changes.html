@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="T3D-lyh 改动记录 · T3D 径向输运手册">
+  <link rel="canonical" href="https://yihui-l.github.io/T3D-websites/Source-Code/changes.html">
+  <title>T3D-lyh 改动记录 · T3D 手册</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="docs-ui.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到正文</a>
+<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录">
+  <div class="side-head">
+    <a href="home.html" class="side-brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/></svg><span>T3D <small>径向输运手册</small></span></a>
+    <form class="side-search" role="search" action="search.html" method="get">
+      <input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required>
+    </form>
+  </div>
+  <nav class="side-toc" aria-label="全站目录">
+    <section>
+      <h2><a href="./">源码知识</a></h2>
+      <ul>
+        <li><a href="transport.html">输运方程与守恒</a></li>
+        <li><a href="geometry.html">输入平衡与几何</a></li>
+        <li><a href="physics.html">物理源项与反馈</a></li>
+        <li><a href="closures.html">通量闭合与后端</a></li>
+        <li><a href="transport.html#numerics">离散与时间推进</a></li>
+        <li><a href="io.html">输入、重启与输出</a></li>
+        <li><a href="parameters.html">输入参数索引</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="changes.html">T3D-lyh 改动记录</a></h2>
+      <ul>
+        <li><a href="changes.html#revisions" aria-current="page">修订沿革</a></li>
+        <li><a href="changes.html#transport">输运离散与组分约束</a></li>
+        <li><a href="changes.html#geometry">平衡与几何度量</a></li>
+        <li><a href="changes.html#physics">物理源项与反馈</a></li>
+        <li><a href="changes.html#closures">通量与并行调度</a></li>
+        <li><a href="changes.html#io">输入、重启与诊断</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="../W7X-ReLU-lyh/">算例</a></h2>
+      <ul>
+        <li><a href="../W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></li>
+        <li><a href="../W7X-ReLU-lyh/#evolution">剖面演化</a></li>
+        <li><a href="../W7X-ReLU-lyh/#comparison">终态与功率平衡</a></li>
+        <li><a href="../W7X-ReLU-lyh/#data">数据与复现</a></li>
+      </ul>
+    </section>
+  </nav>
+</aside>
+<div class="doc-body" id="top"><div class="doc-sheet">
+  <nav class="crumbs" aria-label="面包屑"><a href="home.html">手册首页</a> <span>/</span> T3D-lyh 改动记录</nav>
+  <main id="content" class="document">
+  <h1>T3D-lyh 改动记录</h1>
+  <p>维护版累计收录 48 项改动。下文按改动影响的计算环节整理，每项说明行为变化及其适用条件。</p>
+  <section id="revisions" aria-labelledby="revision-title">
+    <h2 id="revision-title">修订沿革</h2>
+    <p>以下五次修订按先后排列。同一功能经历多次修订时，下方条目说明其最终行为。</p>
+    <ul>
+      <li><code>fc4a678</code> 修正输运推进历史、磁面几何和离散功率平衡。</li>
+      <li><code>0598b7e</code> 补全残差与源平衡处理，隔离后端作业。</li>
+      <li><code>b8197ee</code> 更新反馈控制、诊断和外部通量闭合。</li>
+      <li><code>6ecc1c6</code> 统一迭代中的面约束、源项导入、几何与外部诊断。</li>
+      <li><code>d5ac1fe</code> 加入文件给定的径向穿面通量。</li>
+    </ul>
+  </section>
+  <section id="transport" aria-labelledby="transport-title">
+    <h2 id="transport-title">输运离散与组分约束</h2>
+    <p>共享通量面决定了每个活动壳与相邻壳交换多少粒子和能量。以下改动涉及这些交换量的离散、剖面约束及每次试探步的接受条件。 <a href="transport.html">输运方程与数值求解</a></p>
+    <ul class="changes">
+      <li id="change-bdf2"><strong>变步长 BDF2</strong><p>时间系数只使用已接受的历史步长。拒步恢复剖面并重算 θ 法所需的旧时刻输运项，不把试探状态写入历史。</p></li>
+      <li id="change-timestep"><strong>时间步控制</strong><p>校验时间参数与重试上限。首步和增步遵守 <code>dtau_max</code>，SI 输入只转换有量纲的时间量，不转换缩步比或误差阈值。到达终止时刻时消除仅由舍入产生的额外小步。</p></li>
+      <li id="change-newton"><strong>Newton 求解</strong><p>以差分形式构造时间离散残差并直接求解修正量，降低大项相减误差。Jacobian 用同一离散残差、受约束剖面和后端梯度响应，包含内部碰撞及热源导数。显式推进跳过 Jacobian。</p></li>
+      <li id="change-convergence"><strong>收敛诊断</strong><p>分开记录 Newton 更新量、时间离散残差、半离散稳态速率。稳态停止看实际输运速率，不因某次 Newton 更新很小而停。时间离散残差诊断不改变默认 Newton 接受阈值。</p></li>
+      <li id="change-face-balance"><strong>共享界面与磁轴</strong><p>相邻控制体共用同一个物理粒子／热通量。磁轴通量严格为零，指定外侧剖面节点不参与推进或活动壳积分。</p></li>
+      <li id="change-boundaries"><strong>离散边界与终止</strong><p>固定边界作为代数约束而非 BDF 外推。遇 stop 文件回滚未接受试探步。零时长或无演化变量时只写诊断，不强行推进。</p></li>
+      <li id="change-radial-grid"><strong>径向网格与紧致梯度</strong><p>修复三点网格的节点／界面插值和边界导数。紧致差分用等价带状求解。保留浮点精度并拒绝非法网格、剖面和零差分步。未测量加速比。</p></li>
+      <li id="change-species-constraints"><strong>准中性与组分约束</strong><p>一致处理从属物种、关联密度和温度剖面。支持显式选定准中性从属组分，拒绝重复组分、冲突约束和非正／非有限的密度或压强试探态。</p></li>
+      <li id="change-face-neutrality"><strong>磁面准中性</strong><p>密度插值发生正值回退时，各物种改用同一线性模板。同步约束基础和扰动的电荷梯度，输运模型、Jacobian 和输出使用同一套面梯度。</p></li>
+      <li id="change-profile-rms"><strong>剖面算术与 RMS</strong><p>剖面持有自己的数据，拒绝同长度但不同坐标的混算。Newton 的缩放 RMS 在极大、极小和空状态下不会意外溢出、下溢或崩溃。</p></li>
+    </ul>
+  </section>
+  <section id="geometry" aria-labelledby="geometry-title">
+    <h2 id="geometry-title">平衡与几何度量</h2>
+    <p>几何文件给出磁面形状。面积、体积导数和径向度量共同决定同一张磁面的通量以及壳内体源的积分。 <a href="geometry.html">输入平衡与几何</a></p>
+    <ul class="changes">
+      <li id="change-vmec-volume"><strong>VMEC 体积导数</strong><p>从半网格 Nyquist (0,0) 雅可比系数取 dV/ds，再按 ρ=√s 计算 dV/dρ。径向节点和输运面共用一致的面积／体积度量。</p></li>
+      <li id="change-surface-area"><strong>磁面面积</strong><p>周期角度采样不重复积分接缝。遇到不支持的非对称 wout 明确报错，不静默忽略非对称项。</p></li>
+      <li id="change-rescaling"><strong>基本几何与重标度</strong><p>圆形基本几何的 A/a² 和 a|∇ρ| 使用一致无量纲定义，修正磁场默认与 VMEC LCFS 回退。径向线平均不再带长度单位，非法度量明确报错。</p></li>
+      <li id="change-geqdsk-miller"><strong>GEQDSK／Miller</strong><p>由实际能力选取唯一 GX 或 GS2-QL 几何提供者，不依赖自定义标签。GEQDSK 用 rminor 网格，逐面读入几何。Miller 必须启用兼容的导入，Boozer 预处理按后端能力执行。</p></li>
+      <li id="change-desc-feedback"><strong>DESC 平衡反馈</strong><p>在导入 JAX 后端前选定 CPU／GPU。压强增减均可触发，分开保存候选平衡，仅接受收敛结果。按需要输出 VMEC 格式。当前只接受不改变演化壳层体积／参考小半径的更新。没有移动磁面输运或压缩功。</p></li>
+      <li id="change-desc-volume"><strong>DESC 体积权重与 VMEC 输入</strong><p>DESC 直接插值原生 dV/dρ，再用面积一致地构造度量，明确要求 ρ=√s。VMEC 拒绝掩蔽输入并确保读取失败时关闭 NetCDF。</p></li>
+      <li id="change-frame-metrics"><strong>几何积分与逐帧输出</strong><p>修复节点和输运面的插值体积积分，逐帧保存度量。功率分解按所选帧取几何。Miller 重启只导入物理几何，不继承旧运行的模型和目录。</p></li>
+    </ul>
+  </section>
+  <section id="physics" aria-labelledby="physics-title">
+    <h2 id="physics-title">物理源项与反馈</h2>
+    <p>每个组分的能量账分别记录沉积、碰撞交换和损失。规定源的积分域、反馈可调节的功率及外部沉积的单位都会进入这笔账。 <a href="physics.html">物理源项</a></p>
+    <ul class="changes">
+      <li id="change-gaussian-source"><strong>高斯源项归一化</strong><p>对活动壳做体积积分。显式给定总源（包括零）按活动域归一化，不把固定外节点当作沉积单元。对域外中心的截断尾部给出警告，不把几乎无重叠误当作正常输入。</p></li>
+      <li id="change-fusion-alpha"><strong>D–T 反应与 α 沉积</strong><p>区分 α 出生功率、沉积热和聚变增益。关闭 α 热反馈或降低保留率不改变出生功率。独立 D/T 用两个 Maxwell 分布的相对温度。纯 H/e 不产生 D–T 功率。</p></li>
+      <li id="change-collisions"><strong>碰撞／辐射</strong><p>用碰撞成对能量交换校验输运方程与源项导数。辐射模型已含轫致辐射时避免重复计入。关闭源项时清除残留诊断。</p></li>
+      <li id="change-zeff"><strong>Zeff 与手动剖面</strong><p>修复高斯／手动 Zeff 输入和混合电荷背景的杂质稀释，保持准中性。手工 n、T 表兼容 NumPy 2.x 并检查输入。</p></li>
+      <li id="change-power-control"><strong>辅助功率控制</strong><p>Q 控制使用出生聚变功率，把外部沉积计入增益分母，但仅调节可控的规定辅助功率。没有可调热源时不虚构反馈。</p></li>
+      <li id="change-sudo-boundary"><strong>Sudo 与外侧边界</strong><p>在初始化及已接受步之间应用密度反馈，单次通量、源项和残差计算使用同一个剖面。边界控制保持固定量、关联温度和准中性。发生跳变后下一步从一阶重启。Sudo 是经验反馈，不是额外演化方程。</p></li>
+      <li id="change-powerbalance"><strong>PowerBalance</strong><p>独立的源平衡通量闭合在所有源项收集后计算，不能作为额外通量叠加到其他闭合。</p></li>
+      <li id="change-beams3d"><strong>BEAMS3D</strong><p>改用完整碰撞追踪。输入按 s、eV、m⁻³、kg 写入，输出用 √s 径向箱并汇总束线。修正 Fortran 起始下标、稀疏束线与同位素检查，分别控制粒子和能量源。可选独立 n,p 差分导数需要低标记噪声。目前离子沉积映射到主离子。</p></li>
+      <li id="change-profile-dependencies"><strong>剖面依赖与中性根</strong><p>按依赖顺序处理 init_to / equal_to。若约束本身已使电荷恒为零，保留独立演化根。若单一密度根的比例与准中性冲突，给出明确错误。</p></li>
+      <li id="change-source-validation"><strong>初始化与源项防护</strong><p>自定义剖面组合平均值和边界值时保持固定边界。拒绝无物理意义的 Zeff 和非有限源项，清理外部源标签并校验 Q 控制范围。</p></li>
+      <li id="change-beams3d-consistency"><strong>BEAMS3D 一致性</strong><p>不把仅在 T3D 中重标度的几何默认为真实束注入几何。新调用清除上一份输出，无独立未知量时不构造空 Jacobian。</p></li>
+    </ul>
+  </section>
+  <section id="closures" aria-labelledby="closures-title">
+    <h2 id="closures-title">通量模型与并行调度</h2>
+    <p>通量后端在输运面接收剖面及梯度。隐式求解还需要扰动响应，因此任务的采样、重试和输出检查都会影响进入方程的通量。 <a href="closures.html">通量模型</a></p>
+    <ul class="changes">
+      <li id="change-relu"><strong>ReLU</strong><p>修复反向梯度的有符号通量。开启噪声时，同一步的基值与扰动共享抽样，不依赖全局随机种子，避免噪声直接污染有限差分。</p></li>
+      <li id="change-rr"><strong>Rechester–Rosenbluth</strong><p>在输运面使用同位置的参考归一化，补齐固定压强梯度下的密度扰动响应，不改原三次依赖。</p></li>
+      <li id="change-gx"><strong>GX 闭合</strong><p>ReLU 代理保留有符号的湍流能量交换 H 及梯度。先用完整物种集构造受约束梯度扰动，再筛选动力学组分。修复逐半径／角度的 GEQDSK 读取，并检查单样本与非有限输出。</p></li>
+      <li id="change-gs2"><strong>GS2-QL</strong><p>修复 GEQDSK 初始化和逐面读取。修正纯静电、零流剪切极限、单 k_y 取样以及有符号的组分权重。准线性模型见 Giacomin 等（2025）。</p></li>
+      <li id="change-sfincs"><strong>SFINCS</strong><p>平衡文件拷贝完成后才启动求解。控制 MPI 秩与线程预算，检查 HDF5 完成标志、非线性收敛、形状及有限值，不把半写或失败输出当作有效通量。</p></li>
+      <li id="change-cpu-jobs"><strong>GS2／NEO／KNOSOS 作业</strong><p>用有界 CPU 调度和退出状态代替背景 shell 猜测。NEO 的输入解析器成功后才求解，KNOSOS 的径向输出必须齐全。</p></li>
+      <li id="change-gpu-mpi"><strong>GX GPU 与 MPI 调度</strong><p>本机按设备分组、每个任务按 GPU 数申请 MPI 秩。修正 Polaris 三卡分配，支持 Slurm／自定义启动器限流和可选的无进展报错。调度测试未用真实 GPU 或 Slurm。</p></li>
+      <li id="change-restart-cache"><strong>拒步、缓存与失败清理</strong><p>每次运行使用独立目录，步／迭代／拒步重试有独立标识。检查子进程退出和全部预期输出，终止仍在运行的兄弟作业。GX 仅把已成功并与同一几何匹配的检查点作热启动，不复用旧通量。</p></li>
+      <li id="change-template-units"><strong>GX 模板与 SFINCS 归一化</strong><p>GX 以 TOML 解析含引号、缩进和标点的模板。SFINCS 保留物理电荷符号，并与输运面使用的参考速度和通量单位一致。</p></li>
+      <li id="change-neo-knosos"><strong>NEO 与 KNOSOS 通量读回</strong><p>NEO 核对物种、径向输出形状和归一化。KNOSOS 按预测输出约定读取主离子、电子及杂质通量，检查半径和列数。</p></li>
+      <li id="change-angular-map"><strong>GX θ–ζ 图</strong><p>拒绝掩蔽或非有限样本。仅对采样覆盖的区域插值，不把未覆盖区域推断为微小非零通量。</p></li>
+    </ul>
+  </section>
+  <section id="io" aria-labelledby="io-title">
+    <h2 id="io-title">输入、重启与诊断</h2>
+    <p>重启剖面、体源与穿面通量有各自的单位和径向网格。读取旧运行或比较时刻时，还需核对该帧对应的几何和诊断有效标记。 <a href="io.html">输入与输出</a></p>
+    <ul class="changes">
+      <li id="change-restart"><strong>重启单位与网格</strong><p>旧归一化量先还原到物理单位再用新参考量归一化，兼容旧 t_ref。拒绝坐标不匹配、缺测或掩蔽数据。变网格用壳层重叠映射，不声称跨几何体积守恒。</p></li>
+      <li id="change-import-flux"><strong>文件通量导入</strong><p>新增文件通量模型 <code>Import</code>，复用 <code>[import]</code> 与组分级 import/keys，读取每张磁面的有符号粒子率 (10²⁰ s⁻¹) 与热功率 (MW)。在共享通量面线性插值，不外推，不折作体源。支持 ASCII 与已有 T3D 帧，及与 ReLU 相加。固定通量不影响 Newton Jacobian。</p></li>
+      <li id="change-parsing"><strong>输入解析</strong><p>保留实际 TOML／文件错误，不用错误的字符串回退覆盖原因。ASCII 多列源项求和，兼容 JETTO 时间键。</p></li>
+      <li id="change-checkpoints"><strong>检查点与输出路径</strong><p>每 N 个接受步写检查点，NPY 和 NetCDF 写完才替换上一份，BP 单独路径。各格式不会共用同一个文件名。</p></li>
+      <li id="change-diagnostics"><strong>诊断对齐与单位</strong><p>修正逐物种和离子汇总、粒子量和积分单位，分开输出 α 出生与沉积功率。记录几何文件、时间推进阶数、残差与诊断有效性。</p></li>
+      <li id="change-final-frame"><strong>末帧与后处理</strong><p>内部闭合在最终剖面重算。外部闭合如未同步则明确标 NaN，不为日志隐式启动求解。功率图按所选帧取通量，用已接受状态和已知阶数算时间导数，不猜旧文件的推进阶数。</p></li>
+      <li id="change-cli"><strong>TOML 写回与运行入口</strong><p>字符串、嵌套表和数组可写回并重新读入。源码快照可用 <code>python -m t3d</code> 启动。输入扩展名错误返回非零且不创建输出日志。</p></li>
+      <li id="change-external-input"><strong>TRANSP / JETTO 导入</strong><p>TRANSP 用质量和电荷辨认离子，不用电子密度补缺。处理单字符串与多源通道，校验径向网格和单位。JETTO 缺测值不再被当作物理数据。</p></li>
+      <li id="change-model-labels"><strong>模型标签与失败诊断</strong><p>单表和数组语法用同一诊断标签和计数，检查复合变量名碰撞。计算失败后不保留上一帧的有效诊断标记。</p></li>
+    </ul>
+  </section>
+</main>
+  <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="parameters.html">上一页 · 输入参数索引</a>
+<a rel="next" href="../W7X-ReLU-lyh/index.html">下一页 · W7-X ReLU 算例</a></nav>
+  <footer class="doc-footer"><a href="home.html">T3D 径向输运手册</a><span><a href="GPL-3.0.txt">GNU GPLv3</a></span></footer>
+</div></div>
+</body>
+</html>

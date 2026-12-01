@@ -3,44 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="T3D-lyh · W7-X ReLU 离子热输运">
+  <meta name="description" content="W7-X ReLU 离子热输运 · T3D 径向输运手册">
   <link rel="canonical" href="https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/">
-  <title>W7-X ReLU 离子热输运 · 文档</title>
+  <title>W7-X ReLU 离子热输运 · T3D 手册</title>
   <link rel="stylesheet" href="../Source-Code/styles.css">
-
   <script defer src="../Source-Code/docs-ui.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
-<div class="doc-mobile">
-  <button type="button" data-doc-toggle aria-controls="doc-sidebar" aria-expanded="false" hidden>☰ 目录</button>
-  <a href="../Source-Code/home.html">T3D-lyh</a>
-</div>
-<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="文档侧栏">
+<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录">
   <div class="side-head">
-    <a href="../Source-Code/home.html" class="side-brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/></svg>T3D-lyh</a>
-    <p class="side-version">d5ac1fe · 源码与算例</p>
+    <a href="../Source-Code/home.html" class="side-brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/></svg><span>T3D <small>径向输运手册</small></span></a>
     <form class="side-search" role="search" action="../Source-Code/search.html" method="get">
-      <input type="search" name="q" placeholder="搜索文档" aria-label="搜索全部文档" required>
+      <input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required>
     </form>
   </div>
-  <nav class="side-toc" aria-label="分组导航"><p>文档</p><ul><li><a href="../Source-Code/home.html">站点总览</a></li><li><a href="../Source-Code/">T3D-lyh 源码手册</a></li><li><a href="../Source-Code/parameters.html">完整输入参数</a></li></ul><p>本页目录</p><ul><li><a href="#setup">计算设置</a></li><li><a href="#evolution">时间演化</a></li><li><a href="#comparison">官方结果对比</a></li><li><a href="#data">数据与复现</a></li></ul><p>验证与源码</p><ul><li><a href="./" aria-current="page">W7-X ReLU 离子热输运</a></li><li><a href="../Source-Code/SOURCE_VERSION.md">维护版版本记录</a></li><li><a href="https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh">GitHub 源码快照</a></li><li><a href="https://t3d.readthedocs.io/en/latest/">上游 T3D 文档</a></li></ul></nav>
+  <nav class="side-toc" aria-label="全站目录">
+    <section>
+      <h2><a href="../Source-Code/./">源码知识</a></h2>
+      <ul>
+        <li><a href="../Source-Code/transport.html">输运方程与守恒</a></li>
+        <li><a href="../Source-Code/geometry.html">输入平衡与几何</a></li>
+        <li><a href="../Source-Code/physics.html">物理源项与反馈</a></li>
+        <li><a href="../Source-Code/closures.html">通量闭合与后端</a></li>
+        <li><a href="../Source-Code/transport.html#numerics">离散与时间推进</a></li>
+        <li><a href="../Source-Code/io.html">输入、重启与输出</a></li>
+        <li><a href="../Source-Code/parameters.html">输入参数索引</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="../Source-Code/changes.html">T3D-lyh 改动记录</a></h2>
+      <ul>
+        <li><a href="../Source-Code/changes.html#revisions">修订沿革</a></li>
+        <li><a href="../Source-Code/changes.html#transport">输运离散与组分约束</a></li>
+        <li><a href="../Source-Code/changes.html#geometry">平衡与几何度量</a></li>
+        <li><a href="../Source-Code/changes.html#physics">物理源项与反馈</a></li>
+        <li><a href="../Source-Code/changes.html#closures">通量与并行调度</a></li>
+        <li><a href="../Source-Code/changes.html#io">输入、重启与诊断</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="./">算例</a></h2>
+      <ul>
+        <li><a href="./" aria-current="page">W7-X ReLU 离子热输运</a></li>
+        <li><a href="./#evolution">剖面演化</a></li>
+        <li><a href="./#comparison">终态与功率平衡</a></li>
+        <li><a href="./#data">数据与复现</a></li>
+      </ul>
+    </section>
+  </nav>
 </aside>
-<div class="doc-body" id="top">
-  <div class="doc-sheet">
-    <nav class="crumbs" aria-label="面包屑"><ol><li><a href="../Source-Code/home.html">文档</a></li><li aria-current="page">W7-X ReLU 离子热输运</li></ol><a href="https://github.com/Yihui-L/T3D-websites/blob/main/W7X-ReLU-lyh/README.md">查看页面源文件</a></nav>
-    <nav class="page-turn top" aria-label="顶部前后页"><a href="../Source-Code/parameters.html" rel="prev">← 上一页：完整输入参数</a></nav>
-    <main class="document" id="main">
-      <p class="doc-kind">回归算例</p>
+<div class="doc-body" id="top"><div class="doc-sheet">
+  <nav class="crumbs" aria-label="面包屑"><a href="../Source-Code/home.html">手册首页</a> <span>/</span> W7-X ReLU 离子热输运</nav>
+  <main class="document" id="main">
       <section class="hero" aria-labelledby="title">
-    <p class="kicker">基准算例 / Wendelstein 7-X</p>
+
     <h1 id="title">W7-X ReLU 离子热输运<a href="#title" class="headerlink" aria-label="本段链接">¶</a></h1>
-    <p class="lead">在相同的官方输入和 VMEC 平衡上重跑 <code>T3D-lyh</code>，与上游随附的官方回归数据对比，检验离子温度演化和离散功率守恒。</p>
-    <div class="version">
-      <span>官方 <code>74a06df</code>（v0.1.0）</span>
-      <span>维护版 <code>d5ac1fe</code></span>
-      <span>固定 VMEC 几何</span>
-    </div>
+    <p class="lead">固定 W7-X 的 VMEC 平衡、电子温度和两组分密度，只推进氢离子温度。将 T3D-lyh 与相同输入下的官方回归结果对照，比较温度演化和离散能量收支。两者均算到 0.374056 s，此时氢离子的储能仍在变化。</p>
   </section>
 
   <nav class="doc-toc" aria-label="页内导航"><p class="toc-label">本页目录</p><ul><li><a href="#setup">计算设置</a></li><li><a href="#evolution">时间演化</a></li><li><a href="#comparison">官方结果对比</a></li><li><a href="#data">数据与复现</a></li></ul></nav>
@@ -51,17 +70,17 @@
   </dl>
 
   <section class="topic" id="setup" aria-labelledby="setup-title">
-    <p class="label">01 / CONFIGURATION</p>
-    <h2 id="setup-title">相同输入，只推进氢离子温度<a href="#setup-title" class="headerlink" aria-label="本段链接">¶</a></h2>
-    <p>输入 <a href="test-w7x-relu.in" download><code>test-w7x-relu.in</code></a> 与平衡 <a href="https://bitbucket.org/gyrokinetics/t3d/src/74a06dfdf8e005e6bc72ef79859413ba69abd626/tests/data/wout_w7x.nc"><code>wout_w7x.nc</code></a> 均与官方版本逐字节一致。这里不调用 GX、SFINCS 等外部通量求解器，也不启用维护版新增的文件通量模型。</p>
+
+    <h2 id="setup-title">模型、边界与输入<a href="#setup-title" class="headerlink" aria-label="本段链接">¶</a></h2>
+    <p>输入 <a href="test-w7x-relu.in" download><code>test-w7x-relu.in</code></a> 与平衡 <a download href="data/wout_w7x.nc"><code>wout_w7x.nc</code></a> 均与官方版本逐字节一致。ReLU 根据局部温度梯度计算氢离子热通量，电子–离子碰撞提供热源。</p>
     <div class="table-wrap" role="region" aria-label="计算设置表" tabindex="0">
       <table>
         <thead><tr><th scope="col">设置</th><th scope="col">取值及含义</th></tr></thead>
         <tbody>
-          <tr><th scope="row">径向网格</th><td><code>flux_label = "torflux"</code>，<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><msqrt><mrow><msub><mi mathvariant="normal">Φ</mi><mi mathvariant="normal">t</mi></msub><mi mathvariant="normal">/</mi><msub><mi mathvariant="normal">Φ</mi><mrow><mi mathvariant="normal">t</mi><mo separator="true">,</mo><mi>L</mi><mi>C</mi><mi>F</mi><mi>S</mi></mrow></msub></mrow></msqrt></mrow><annotation encoding="application/x-tex">\rho=\sqrt{\Phi_{\mathrm t}/\Phi_{\mathrm t,LCFS}}</annotation></semantics></math>；9 个节点，8 个活动壳层。温度边界 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">\rho=0.7</annotation></semantics></math>，最外活动通量面 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>=</mo><mn>0.658824</mn></mrow><annotation encoding="application/x-tex">\rho_{\mathrm{out}}=0.658824</annotation></semantics></math>。0.7 是计算截断，不是最后闭合磁面。</td></tr>
+          <tr><th scope="row">径向网格</th><td><code>flux_label = "torflux"</code>，<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><msqrt><mrow><msub><mi mathvariant="normal">Φ</mi><mi mathvariant="normal">t</mi></msub><mi mathvariant="normal">/</mi><msub><mi mathvariant="normal">Φ</mi><mrow><mi mathvariant="normal">t</mi><mo separator="true">,</mo><mi>L</mi><mi>C</mi><mi>F</mi><mi>S</mi></mrow></msub></mrow></msqrt></mrow><annotation encoding="application/x-tex">\rho=\sqrt{\Phi_{\mathrm t}/\Phi_{\mathrm t,LCFS}}</annotation></semantics></math>；9 个节点，8 个活动壳层。温度边界 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">\rho=0.7</annotation></semantics></math>，最外活动通量面 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>=</mo><mn>0.658824</mn></mrow><annotation encoding="application/x-tex">\rho_{\mathrm{out}}=0.658824</annotation></semantics></math>。计算域在最后闭合磁面（ρ = 1）以内截断。</td></tr>
           <tr><th scope="row">组分与初值</th><td>电子与氢离子密度固定；电子温度剖面固定，只推进 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi mathvariant="normal">H</mi></msub><mo>=</mo><msub><mi>n</mi><mi mathvariant="normal">H</mi></msub><msub><mi>T</mi><mi mathvariant="normal">H</mi></msub></mrow><annotation encoding="application/x-tex">p_{\mathrm H}=n_{\mathrm H}T_{\mathrm H}</annotation></semantics></math>。氢离子初始核心／边界温度 1.0／0.8 keV，电子 6.7／0.8 keV，核心／边界密度依次为 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>0.35</mn><mo>,</mo><mspace width="0.1667em"/><mn>0.29</mn><mo stretchy="false">)</mo><mo>×</mo><msup><mn>10</mn><mn>20</mn></msup><mtext> </mtext><msup><mi mathvariant="normal">m</mi><mrow><mo>−</mo><mn>3</mn></mrow></msup></mrow><annotation encoding="application/x-tex">(0.35,\,0.29)\times10^{20}\,\mathrm{m}^{-3}</annotation></semantics></math>。</td></tr>
           <tr><th scope="row">热通量</th><td><code>model = "ReLU"</code>，<code>D_neo = 0</code>；氢离子温度对数梯度阈值 0.1、斜率 1.2，电子及粒子通量斜率为零。磁轴净径向通量为零。</td></tr>
-          <tr><th scope="row">体热源与输出</th><td>只有电子–离子碰撞向氢离子传热；辅助粒子／能量源幅度为零，不启用 α 加热、辐射和湍流组分间能量交换。远程环境仅停用不可用的 ADIOS2/BP 输出，保留 NetCDF；未改物理与数值参数。</td></tr>
+          <tr><th scope="row">体热源与输出</th><td>只有电子–离子碰撞向氢离子传热；辅助粒子／能量源幅度为零，不启用 α 加热、辐射和湍流组分间能量交换。本次运行采用 NetCDF 输出。</td></tr>
           <tr><th scope="row">时间推进</th><td>归一化初始步长 <code>dtau = 0.1</code>（3.741 ms），<code>t_max = 10</code>，<code>alpha = 1</code>；Newton 阈值 0.01、容差 0.02、最多 3 次迭代。两版内部接受时刻不同，终点一致。</td></tr>
         </tbody>
       </table>
@@ -70,25 +89,25 @@
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mn>3</mn><mn>2</mn></mfrac><mfrac><mrow><mi mathvariant="normal">∂</mi><msub><mi>p</mi><mi mathvariant="normal">H</mi></msub></mrow><mrow><mi mathvariant="normal">∂</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mrow><msup><mi>V</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><mi>ρ</mi><mo stretchy="false">)</mo></mrow></mfrac><mfrac><mrow><mi mathvariant="normal">∂</mi><msub><mi mathvariant="script">Q</mi><mi mathvariant="normal">H</mi></msub></mrow><mrow><mi mathvariant="normal">∂</mi><mi>ρ</mi></mrow></mfrac><mo>+</mo><msub><mi>S</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi><mo separator="true">,</mo><mi mathvariant="normal">H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\frac{3}{2}\frac{\partial p_{\mathrm H}}{\partial t}=-\frac{1}{V&#x27;(\rho)}\frac{\partial\mathcal Q_{\mathrm H}}{\partial\rho}+S_{\mathrm{coll,H}}</annotation></semantics></math>
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>V</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><mi>ρ</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi mathvariant="normal">d</mi><mi>V</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>ρ</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi mathvariant="script">Q</mi><mi mathvariant="normal">H</mi></msub><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">V&#x27;(\rho)=\frac{\mathrm dV}{\mathrm d\rho},\qquad \mathcal Q_{\mathrm H}(0,t)=0</annotation></semantics></math>
 </div>
-    <p class="note"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">Q</mi><mi mathvariant="normal">H</mi></msub></mrow><annotation encoding="application/x-tex">\mathcal Q_{\mathrm H}</annotation></semantics></math> 是穿过整张磁面的热功率（MW），不是热流密度；<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi><mo separator="true">,</mo><mi mathvariant="normal">H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">S_{\mathrm{coll,H}}</annotation></semantics></math> 是局部体热源（MW/m³）。固定电子温度使电子背景相当于热库，本例不检验电子和离子总热能的自洽闭合。</p>
+    <p class="note"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">Q</mi><mi mathvariant="normal">H</mi></msub></mrow><annotation encoding="application/x-tex">\mathcal Q_{\mathrm H}</annotation></semantics></math> 是穿过整张磁面的热功率（MW），<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi><mo separator="true">,</mo><mi mathvariant="normal">H</mi></mrow></msub></mrow><annotation encoding="application/x-tex">S_{\mathrm{coll,H}}</annotation></semantics></math> 是局部体热源（MW/m³）。电子温度固定，电子背景充当热库。这里的能量收支只覆盖氢离子。</p>
   </section>
 
   <section class="topic" id="evolution" aria-labelledby="evolution-title">
-    <p class="label">02 / ACCEPTED STATES</p>
-    <h2 id="evolution-title">维护版：热流、体热源和温度随时间的演化<a href="#evolution-title" class="headerlink" aria-label="本段链接">¶</a></h2>
+
+    <h2 id="evolution-title">离子温度、热源与热功率的时间演化<a href="#evolution-title" class="headerlink" aria-label="本段链接">¶</a></h2>
     <figure>
       <a href="figures/time-profiles.png" aria-label="查看时序三联图完整分辨率">
         <img src="figures/time-profiles.png" width="3124" height="1111" alt="六个接受时刻的氢离子剖面，三列依次为 ReLU 热功率、电子—离子碰撞体热源和离子温度。">
       </a>
-      <figcaption>同色同时间。热功率在通量面，碰撞体热源和温度在径向节点；不包含 Newton 中间迭代。<a href="figures/time-profiles.pdf" download>矢量 PDF</a></figcaption>
+      <figcaption>三幅图中相同颜色表示同一时刻。热功率取在通量面，碰撞体热源和温度取在节点。曲线取自初值和已接受的时间层。<a href="figures/time-profiles.pdf" download>矢量 PDF</a></figcaption>
     </figure>
     <p>最内侧节点的 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi mathvariant="normal">H</mi></msub></mrow><annotation encoding="application/x-tex">T_{\mathrm H}</annotation></semantics></math> 由 0.9993 keV 升至 1.4345 keV（116.0 ms），终态为 1.4067 keV；边界始终为 0.8 keV。最外活动面热功率由 0.3263 MW 上升，116.0 ms 时为 1.4612 MW，随后回到 1.3822 MW。离子升温同时缩小电子–离子温差，碰撞体热源整体减弱。</p>
   </section>
 
   <section class="topic" id="comparison" aria-labelledby="compare-title">
-    <p class="label">03 / OFFICIAL REFERENCE</p>
-    <h2 id="compare-title">同一物理时刻的官方对比<a href="#compare-title" class="headerlink" aria-label="本段链接">¶</a></h2>
-    <p>官方状态来自随附的 <a href="https://bitbucket.org/gyrokinetics/t3d/src/74a06dfdf8e005e6bc72ef79859413ba69abd626/tests/regression/ref-w7x-relu.nc"><code>ref-w7x-relu.nc</code></a>。两版的热功率、热源和储能诊断分别用各自的离散式在已接受剖面上同步重算，不直接把官方文件里未与末态同步的末行功率拿来相减。中间的时间轨迹按物理时间阅读，不能按接受步编号直接逐点相减。</p>
+
+    <h2 id="compare-title">同一物理时刻的终态对比<a href="#compare-title" class="headerlink" aria-label="本段链接">¶</a></h2>
+    <p>官方状态来自随附的 <a download href="data/ref-w7x-relu.nc"><code>ref-w7x-relu.nc</code></a>。官方文件末行的热功率与终态温度对应的时间层不同。因此，两版都在各自已接受的剖面上按各自的离散式重算热功率、热源和储能变化率。中间接受时刻随自适应步长而异，比较轨迹时按物理时间对齐。</p>
     <figure>
       <a href="figures/official-vs-lyh.png" aria-label="查看与官方比较的完整分辨率图片">
         <img src="figures/official-vs-lyh.png" width="2030" height="612" loading="lazy" alt="官方和维护版终态离子温度对比、逐半径温差、以及累积碰撞热源与外向热功率。">
@@ -117,27 +136,40 @@
     <div class="formula" role="region" aria-label="内部面未抵消量，带符号" tabindex="0">
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>P</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><mo stretchy="false">(</mo><msub><mi mathvariant="script">Q</mi><mrow><mi>j</mi><mo separator="true">,</mo><mo>+</mo></mrow></msub><mo>−</mo><msub><mi mathvariant="script">Q</mi><mrow><mi>j</mi><mo separator="true">,</mo><mo>−</mo></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi mathvariant="script">Q</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\Delta P_{\mathrm{int}}=\sum_j(\mathcal Q_{j,+}-\mathcal Q_{j,-})-\mathcal Q_{\mathrm{out}}</annotation></semantics></math>
 </div>
-    <p class="note">两个指标不同：前者检查全域储能、体热源与边界热功率是否闭合；后者只检查共享内部面在相加时是否抵消。这里验证的是回归和数值功率守恒，不是 W7-X 放电实验预测精度。</p>
+    <p class="note">维护版的共享内部面贡献完全抵消，全域功率残差为 0.1170 W。末步的储能变化率仍为 2.140711 kW，因此小残差说明这一步的能量收支闭合。判定稳态还需检验储能变化率是否趋近于零。对照数据来自数值回归算例。</p>
   </section>
 
   <section class="topic" id="data" aria-labelledby="data-title">
-    <p class="label">04 / DATA &amp; REPRODUCTION</p>
+
     <h2 id="data-title">数据与复现<a href="#data-title" class="headerlink" aria-label="本段链接">¶</a></h2>
     <ul class="downloads">
       <li><strong>全部 9 个状态，含初值：</strong> <a href="data/official-accepted.nc" download>官方 NetCDF</a> · <a href="data/lyh-accepted.nc" download>维护版 NetCDF</a> · <a href="data/time-history.csv" download>时间历史 CSV</a></li>
       <li><strong>维护版径向数据：</strong> <a href="data/flux-faces.csv" download>通量面 CSV</a> · <a href="data/source-temperature-nodes.csv" download>碰撞热源和温度 CSV</a></li>
       <li><strong>终态比较：</strong> <a href="data/final-profiles.csv" download>温度剖面 CSV</a> · <a href="data/power-balance.csv" download>径向功率 CSV</a> · <a href="data/comparison.json" download>对照指标和输入哈希 JSON</a></li>
-      <li><strong>原始配置：</strong> <a href="test-w7x-relu.in" download>官方输入</a> · <a href="https://bitbucket.org/gyrokinetics/t3d/src/74a06dfdf8e005e6bc72ef79859413ba69abd626/tests/data/wout_w7x.nc">固定 VMEC 平衡</a> · <a href="README.md">复现说明和变量字典</a></li>
+      <li><strong>原始配置：</strong> <a href="test-w7x-relu.in" download>官方输入</a> · <a download href="data/wout_w7x.nc">固定 VMEC 平衡</a></li>
     </ul>
-    <p>NetCDF 是去除运行环境元信息后整理的物理数据导出，<code>time_s</code> 使用秒，按 <code>rho_node</code> 与 <code>rho_face</code> 分开记录。它不是 T3D 的原生 restart 文件。</p>
-    <p>使用单独的输出目录，并确保其中 <code>tests/data/wout_w7x.nc</code> 指向所选源码快照里的平衡文件。维护版在依赖已安装时可这样运行：</p>
-    <pre><code>t3d test-w7x-relu.in -l w7x-relu.out</code></pre>
-    <p>将结果与官方终点按相同的活动域与功率定义比较；不要把固定温度的边界节点计入源体积分。</p>
+    <h3>变量与网格位置</h3>
+    <p>两个 NetCDF 导出都包含初值和 8 个接受态。<code>time_s</code> 为物理时间（s）。导出已换算为物理单位，仅供分析。接续运行时应使用 T3D 原生 restart 文件。</p>
+    <div class="table-wrap" role="region" aria-label="导出变量的数据字典" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">位置</th><th scope="col">变量及单位</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">节点 <code>rho_node</code></th><td>氢与电子温度 <code>T_H_keV</code>、<code>T_e_keV</code>（keV），氢密度 <code>n_H_SI20</code>（10²⁰ m⁻³），碰撞体热源 <code>S_coll_H_MW_m3</code>（MW/m³）。固定边界节点的热源记为零。</td></tr>
+          <tr><th scope="row">通量面 <code>rho_face</code></th><td>穿过该面的向外热功率 <code>Q_H_MW</code> 与面内积分的碰撞热源 <code>P_coll_inside_MW</code>（均为 MW）。</td></tr>
+          <tr><th scope="row">活动壳层 <code>rho_active</code></th><td>壳层体积 <code>shell_volume_m3</code>（m³）。体积分只覆盖这 8 个活动壳层。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>复现步骤</h3>
+    <ol>
+      <li>安装对应版本的 T3D 及其依赖。在独立运行目录保存上方输入文件，把下载的 VMEC 平衡放在该目录的 <code>tests/data/wout_w7x.nc</code>。可用对照指标 JSON 中的 SHA-256 校验输入和平衡。</li>
+      <li>在运行目录执行下列命令。原样输入请求 NetCDF 与 ADIOS2/BP 双输出。本次复现环境只支持 NetCDF，运行时只把 <code>[log]</code> 的 <code>output_adios2</code> 设为 <code>false</code>。<pre><code>t3d test-w7x-relu.in -l w7x-relu.out</code></pre></li>
+      <li>从原生 NetCDF 选择 <code>t_iter_idx == 0</code> 的记录。对维护版再要求 <code>t_diagnostics_valid == 1</code>。用 <code>t_ref</code> 将 <code>time/t</code> 换算为秒，按相同的物理时刻、活动域和功率定义比较。</li>
+    </ol>
   </section>
     </main>
-    <nav class="page-turn bottom" aria-label="底部前后页"><a href="../Source-Code/parameters.html" rel="prev">← 上一页：完整输入参数</a></nav>
-    <footer class="doc-footer">T3D-lyh · 源码 <code>d5ac1fe</code> · <a href="../Source-Code/GPL-3.0.txt">GNU GPLv3</a> · <a href="../Source-Code/home.html">返回总览</a></footer>
-  </div>
-</div>
+  <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="../Source-Code/changes.html">上一页 · T3D-lyh 改动记录</a></nav>
+  <footer class="doc-footer"><a href="../Source-Code/home.html">T3D 径向输运手册</a><span><a href="../Source-Code/GPL-3.0.txt">GNU GPLv3</a></span></footer>
+</div></div>
 </body>
 </html>
