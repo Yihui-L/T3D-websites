@@ -1,38 +1,22 @@
 (() => {
   "use strict";
-  const root = document.documentElement;
-  const menu = document.querySelector("[data-doc-toggle]");
-  const rail = document.querySelector("#doc-sidebar");
-  if (menu && rail) {
-    root.classList.add("doc-enhanced");
-    menu.hidden = false;
-    const close = focus => {
-      rail.classList.remove("is-open");
-      menu.setAttribute("aria-expanded", "false");
-      if (focus) menu.focus();
-    };
-    menu.addEventListener("click", () => {
-      const open = rail.classList.toggle("is-open");
-      menu.setAttribute("aria-expanded", String(open));
-      if (open) rail.querySelector("input")?.focus();
-    });
-    rail.addEventListener("click", event => { if (event.target.closest("a")) close(false); });
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && rail.classList.contains("is-open")) close(true);
-    });
-    const decode = hash => { try {return decodeURIComponent(hash);} catch {return hash;} };
-    const update = () => {
-      for (const link of rail.querySelectorAll('a[href^="#"]')) {
-        if (link.hash && decode(link.hash) === decode(location.hash) && location.hash) {
-          link.setAttribute("aria-current", "location");
-        } else {
-          link.removeAttribute("aria-current");
-        }
-      }
-    };
-    window.addEventListener("hashchange", update);
-    update();
+  const normalizePath = path => path.replace(/index\.html$/, "");
+  const localLinks = [...document.querySelectorAll(".side-toc li a")].filter(link =>
+    normalizePath(link.pathname) === normalizePath(location.pathname));
+  const defaultLink = localLinks.find(link => link.hasAttribute("aria-current"));
+  function markSection() {
+    const target = document.getElementById(location.hash.slice(1));
+    const selected = localLinks.find(link => {
+      if (!link.hash || !target) return false;
+      return document.getElementById(link.hash.slice(1))?.contains(target);
+    }) || defaultLink;
+    for (const link of localLinks) {
+      if (link === selected) link.setAttribute("aria-current", link.hash ? "location" : "page");
+      else link.removeAttribute("aria-current");
+    }
   }
+  window.addEventListener("hashchange", markSection);
+  markSection();
   const form = document.querySelector("#doc-search");
   const items = document.querySelector("#doc-search-items");
   const status = document.querySelector("#doc-search-status");

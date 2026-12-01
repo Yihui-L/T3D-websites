@@ -1,24 +1,11 @@
-# T3D Websites
+# T3D 径向输运手册
 
-T3D-lyh 源码手册与 W7-X ReLU 回归算例的公开网站，无需登录。由[站点总览](https://yihui-l.github.io/T3D-websites/Source-Code/home.html)进入手册和算例。
+[进入手册首页](https://yihui-l.github.io/T3D-websites/Source-Code/home.html)
 
-| 目录 | 内容 | 网站 |
-| --- | --- | --- |
-| [Source-Code](Source-Code/README.md) | 守恒方程、物理模型、I/O、[完整参数表](Source-Code/PARAMETERS.md)、逐项改动和 [T3D-lyh 源码快照](Source-Code/T3D-lyh/) | [源码手册](https://yihui-l.github.io/T3D-websites/Source-Code/) |
-| [W7X-ReLU-lyh](W7X-ReLU-lyh/README.md) | 同一官方输入下的时间演化、两版终态和功率平衡对比、图与数据 | [算例网站](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/) |
+| 栏目 | 内容 |
+| --- | --- |
+| [源码知识](https://yihui-l.github.io/T3D-websites/Source-Code/) | 磁面平均守恒方程、平衡几何、物理源项、通量闭合、数值方法、输入输出与参数。 |
+| [T3D-lyh 改动记录](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) | 五次修订的沿革，以及按计算环节整理的 48 项改动。 |
+| [算例](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/) | 固定 VMEC 平衡上的 W7-X ReLU 离子热输运回归，提供接受态、剖面图、功率收支和复现输入。 |
 
-```text
-T3D-websites/
-├── Source-Code/
-│   ├── T3D-lyh/
-│   └── 站点总览、源码手册、参数表与网页资源
-├── W7X-ReLU-lyh/
-│   ├── data/
-│   └── figures/
-├── README.md
-└── .nojekyll
-```
-
-源码快照的版本和许可见[源码版本说明](Source-Code/SOURCE_VERSION.md)。算例使用固定 VMEC 平衡；发布数据包含官方及 T3D-lyh 的接受态和对比口径，不是实验预测验证。
-
-GitHub Pages 从 `gh-pages` 分支根目录发布。仓库根目录不设独立 HTML 首页；该分支同步子目录中的站点入口、文档和算例资源，不复制源码快照。网页源码链接指向 `main` 分支。
+网页和资料位于 `Source-Code/` 与 `W7X-ReLU-lyh/`。GitHub Pages 从 `gh-pages` 分支发布。维护版的源码快照与许可记录保存在 `main` 分支。

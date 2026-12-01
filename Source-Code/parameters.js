@@ -17,14 +17,14 @@
       }));
       return [{node, rows}];
     });
-    return {section, parts, groupHeading};
+    return {section, parts};
   });
   form.hidden = false;
   form.addEventListener("submit", event => event.preventDefault());
   function filter() {
     const terms = normalize(input.value).split(/\s+/u).filter(Boolean);
     let sum = 0;
-    for (const {section, parts, groupHeading} of registry) {
+    for (const {section, parts} of registry) {
       let groupCount = 0;
       for (const {node, rows} of parts) {
         let matches = 0;
@@ -36,10 +36,7 @@
         groupCount += matches;
       }
       section.hidden = !!terms.length && groupCount === 0;
-      // Keep original group anchor navigation in sync with search.
-      const link = [...document.querySelectorAll(".sidebar a")].find(a => decodeURIComponent(a.hash.slice(1)) === groupHeading.id);
-      if (link) link.parentElement.hidden = section.hidden;
-      // Keep contextual paragraphs/headings only when a group has results.
+
       sum += groupCount;
     }
     status.textContent = terms.length ? (sum ? "匹配 " + sum + " 条记录" : "没有匹配参数") : "";
