@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="T3D 径向输运手册 · T3D 径向输运手册">
+  <link rel="canonical" href="https://yihui-l.github.io/T3D-websites/">
+  <title>T3D 径向输运手册 · T3D 手册</title>
+  <link rel="stylesheet" href="Source-Code/styles.css">
+  <script defer src="Source-Code/docs-ui.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录">
+  <div class="side-head">
+    <a href="./" class="side-brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/><ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/></svg><span>T3D <small>径向输运手册</small></span></a>
+    <form class="side-search" role="search" action="Source-Code/search.html" method="get">
+      <input type="search" name="q" placeholder="搜索方程、参数或算例" aria-label="搜索全部文档" required>
+    </form>
+  </div>
+  <nav class="side-toc" aria-label="全站目录">
+    <section>
+      <h2><a href="Source-Code/">源码知识</a></h2>
+      <ul>
+        <li><a href="Source-Code/transport.html">输运方程与守恒</a></li>
+        <li><a href="Source-Code/geometry.html">输入平衡与几何</a></li>
+        <li><a href="Source-Code/physics.html">物理源项与反馈</a></li>
+        <li><a href="Source-Code/closures.html">通量闭合与后端</a></li>
+        <li><a href="Source-Code/transport.html#numerics">离散与时间推进</a></li>
+        <li><a href="Source-Code/io.html">输入、重启与输出</a></li>
+        <li><a href="Source-Code/parameters.html">输入参数索引</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="Source-Code/changes.html">T3D-lyh 改动记录</a></h2>
+      <ul>
+        <li><a href="Source-Code/changes.html#revisions">修订沿革</a></li>
+        <li><a href="Source-Code/changes.html#transport">输运离散与组分约束</a></li>
+        <li><a href="Source-Code/changes.html#geometry">平衡与几何度量</a></li>
+        <li><a href="Source-Code/changes.html#physics">物理源项与反馈</a></li>
+        <li><a href="Source-Code/changes.html#closures">通量与并行调度</a></li>
+        <li><a href="Source-Code/changes.html#io">输入、重启与诊断</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2><a href="#cases">算例</a></h2>
+      <ul>
+        <li><a href="W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></li>
+        <li><a href="W7X-ReLU-TeTi/">ReLU 电子与离子双温度输运</a></li>
+      </ul>
+    </section>
+  </nav>
+</aside>
+<div class="doc-body" id="top"><div class="doc-sheet">
+  <nav class="crumbs" aria-label="面包屑"><a href="./">手册首页</a></nav>
+  <main id="main" class="document"><header class="cover"><h1>T3D 径向输运手册</h1><p>T3D 在给定的磁面几何上推进各组分的密度和压强。粒子与能量如何在壳层中积累，取决于局部源项和相邻磁面之间的净通量。</p></header><dl class="reading-list">
+<div><dt><a href="Source-Code/">源码知识</a></dt><dd>沿着物理模型、平衡输入、通量闭合与离散求解，追踪一次输运步的输入与输出。</dd></div>
+<div><dt><a href="Source-Code/changes.html">T3D-lyh 改动记录</a></dt><dd>按计算环节查阅 48 项维护改动，核对它们如何影响求解、诊断和重启。</dd></div>
+</dl>
+    <section aria-labelledby="cases"><h2 id="cases">算例</h2>
+      <dl class="reading-list">
+        <div><dt><a href="W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></dt><dd>固定 VMEC 平衡和电子温度，对照两个版本的氢离子温度、穿面热功率和离散守恒。</dd></div>
+        <div><dt><a href="W7X-ReLU-TeTi/">ReLU 电子与离子双温度输运</a></dt><dd>在 W7-X 尺度的解析几何上给电子施加 200 kW 高斯热源，同时推进电子和氢离子温度，跟踪碰撞换热与向外输运。</dd></div>
+      </dl>
+    </section></main>
+  <footer class="doc-footer"><a href="./">T3D 径向输运手册</a><span><a href="Source-Code/GPL-3.0.txt">GNU GPLv3</a></span></footer>
+</div></div>
+</body>
+</html>
