@@ -24,7 +24,7 @@
   --muted: #666; --pale: #f3f6f6; --side: #4b006e; --brand: #3c4142;
   --caption: #55a5d9; --menu-text: #d9d9d9; --rail: 300px; --pad: 3.236rem;
   --sans: Lato, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --title: "Roboto Slab", Georgia, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --title: "Roboto Slab", Georgia, "PingFang SC", "Microsoft YaHei", sans-serif;
   --mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -133,7 +133,7 @@ tbody tr:nth-child(odd) { background: #f3f6f6; }
 .parameter-content td:first-child { min-width: 8.5em; }
 .topic figure { margin: 1rem 0; }
 .topic img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
-figcaption { color: var(--muted); margin-top: .38rem; font-size: .86rem; }
+figcaption { color: var(--muted); margin: 0 0 .5rem; font-size: .86rem; }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .5rem 1rem; margin: 1rem 0; padding: .6rem .8rem; background: var(--pale); border-block: 1px solid var(--line); }
 .metrics dt, .metrics span { color: var(--muted); font-size: .82rem; }
 .metrics dd { font-size: 1.12rem; font-weight: 700; margin: .1rem 0; }
@@ -147,15 +147,16 @@ figcaption { color: var(--muted); margin-top: .38rem; font-size: .86rem; }
 
 
 @media (max-width: 768px) {
-  :root { --pad: 1.618rem; }
+  :root { --pad: 1.3rem; }
   .doc-sidebar { position: static; width: auto; }
   .doc-body { margin: 0; }
-  .side-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
-  .side-brand { margin: 0; padding: 0; }
-  .side-brand svg { width: 3rem; height: 3rem; }
+  .doc-sheet { padding-block: 1.4rem; }
+  .side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin: 0; }
+  .side-brand { margin: 0; padding: 0; gap: .45rem; }
+  .side-brand svg { width: 2.6rem; height: 2.6rem; }
   .side-brand span { font-size: 1.25rem; }
-  .side-brand small { margin-top: 0; font-size: .85rem; }
-  .side-search { width: min(46%, 18rem); }
+  .side-brand small { margin: 0; font-size: .85rem; white-space: nowrap; }
+  .side-search { flex: 1; min-width: 7rem; max-width: 18rem; }
   .side-toc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 .5rem 1rem; }
   .side-toc h2 { padding-inline: .5rem; }
   .side-toc li a { padding: .36em .5rem; }

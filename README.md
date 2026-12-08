@@ -1,12 +1,16 @@
-# T3D 径向输运手册
+# T3D 径向输运手册与算例
 
-[进入手册首页](https://yihui-l.github.io/T3D-websites/Source-Code/home.html)
+[进入 T3D 手册与算例](https://yihui-l.github.io/T3D-websites/)
 
 | 栏目 | 内容 |
 | --- | --- |
-| [源码知识](https://yihui-l.github.io/T3D-websites/Source-Code/) | 磁面平均守恒方程、平衡几何、物理源项、通量闭合、数值方法、输入输出与参数。 |
-| [T3D-lyh 改动记录](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) | 五次修订的沿革，以及按计算环节整理的 48 项改动。 |
-| [W7-X ReLU 离子热输运](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/) | 固定 VMEC 平衡上的 W7-X ReLU 离子热输运回归，提供接受态、剖面图、功率收支和复现输入。 |
-| [ReLU 电子与离子双温度输运](https://yihui-l.github.io/T3D-websites/W7X-ReLU-TeTi/) | W7-X 尺度的解析几何、200 kW 电子加热和双温度演化，含碰撞开关对照及网格与时间步加密结果。 |
+| [源码知识](https://yihui-l.github.io/T3D-websites/Source-Code/) | 从输入平衡、几何和体源项出发，理解磁面平均守恒方程、通量闭合、径向离散、时间推进和输入输出。 |
+| [T3D-lyh 改动记录](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) | 按五次修订和计算环节查阅 48 项改动，追溯它们对守恒、求解和诊断的影响。 |
+| [W7-X ReLU 离子热输运](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/) | 固定 VMEC 平衡、电子温度和密度，只推进氢温。两版均完成 8 个接受步，在 0.374056 s 比较温度剖面与离散功率收支。 |
+| [ReLU 电子与离子双温度输运](https://yihui-l.github.io/T3D-websites/W7X-ReLU-TeTi/) | 在 W7-X 尺度的解析几何中施加 200 kW 电子加热。主算例推进至 1 s，另附关闭碰撞及加密网格与时间步的对照。 |
 
-网页和资料位于 `Source-Code/`、`W7X-ReLU-lyh/` 与 `W7X-ReLU-TeTi/`。GitHub Pages 从 `gh-pages` 分支发布。维护版的源码快照与许可记录保存在 `main` 分支。
+两例均提供输入、接受态 NetCDF、功率数据和剖面图。第一例的功率残差检验离散能量守恒，终点仍有储能变化。第二例采用规定的高斯电子热源。两例的结果都用于数值对照。
+
+`main` 分支的 [Source-Code/](Source-Code/) 保存手册、网站共用资源和 [T3D-lyh 源码副本](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh)。[版本记录](Source-Code/SOURCE_VERSION.md) 说明副本的来源与核对方式。算例资料分别在 [W7X-ReLU-lyh/](W7X-ReLU-lyh/) 和 [W7X-ReLU-TeTi/](W7X-ReLU-TeTi/)。
+
+`gh-pages` 与 `main` 同步整套文件，GitHub Pages 从 `gh-pages` 根目录静态发布。完整检出本仓库后，在仓库根目录运行 `python3 -m http.server 8765 --bind 127.0.0.1`，打开[本机首页](http://127.0.0.1:8765/)。
