@@ -23,5 +23,6 @@ temperature = {import = true, evolve = true}
   AspectRatio = 4.0
 
 [rescale]
+  enabled = true
   a_minor = 1.0
   Ba = 2.5

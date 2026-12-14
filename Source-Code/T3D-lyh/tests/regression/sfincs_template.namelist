@@ -5,6 +5,9 @@
 &general
   er_min = -20
   er_max = 20
+  ! Resolve the current before checking relative ambipolarity in T3D.
+  er_search_tolerance_f = 1.0d-12
+  NEr_ambipolarSolve = 32
 /
 
 &geometryParameters

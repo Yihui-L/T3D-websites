@@ -23,7 +23,7 @@ class TestSourcePhysicsAndOutput(unittest.TestCase):
 
     def setUp(self):
         self.inputs = {'grid': {'N_radial': 5, 'rho_edge': .8, 'flux_label': 'rminor'},
-                       'rescale': {'a_minor': 1., 'Ba': 2.},
+                       'rescale': {'enabled': True, 'a_minor': 1., 'Ba': 2.},
                        'log': {'output_netcdf': True, 'output_adios2': False}}
         self.grid = Grid(self.inputs)
         self.geo = Geometry(self.inputs, self.grid)

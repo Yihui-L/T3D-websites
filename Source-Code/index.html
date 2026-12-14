@@ -54,16 +54,30 @@
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
   <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> 使用手册</nav>
-  <main id="main" class="document"><header class="cover"><h1>使用手册</h1><p>从磁面平均的守恒方程出发，沿平衡几何、体源、穿面通量和时间推进，读懂 T3D 的一次计算。</p></header><div class="manual-contents" aria-labelledby="manual-chapters-title"><h2 id="manual-chapters-title">物理模型与计算流程</h2><dl class="reading-list">
-<div id="transport" data-legacy-chapter><dt><a href="transport.html" id="transport-title">输运方程与守恒</a></dt><dd>从磁面平均的粒子与能量方程出发，理解节点上的密度、压强与穿过磁面的粒子率和热功率。</dd></div>
-<div id="geometry" data-legacy-chapter><dt><a href="geometry.html" id="geometry-title">输入平衡与几何</a></dt><dd>由 VMEC、DESC 等平衡数据取得径向坐标、磁面面积和活动壳体积。</dd></div>
-<div id="physics" data-legacy-chapter><dt><a href="physics.html" id="physics-title">物理源项与反馈</a></dt><dd>区分碰撞换热、辅助加热、聚变 α 加热与辐射损失，跟踪每个组分的功率收支。</dd></div>
-<div id="closures" data-legacy-chapter><dt><a href="closures.html" id="closures-title">通量闭合与后端</a></dt><dd>比较参数化闭合、外部输运求解器与文件给定通量，理解其单位、调度与适用条件。</dd></div>
-<div id="io" data-legacy-chapter><dt><a href="io.html" id="io-title">IPO</a></dt><dd>按输入、计算、输出三个阶段核对文件、重启方式与诊断有效性。</dd></div>
-</dl></div><dl class="reading-list">
-<div><dt><a href="transport.html#numerics">离散与时间推进</a></dt><dd>从共享界面到变步长 BDF2，区分 Newton 更新、离散残差和稳态判据。</dd></div>
-<div><dt><a href="parameters.html">输入参数索引</a></dt><dd>按<a href="parameters.html#framework">T3D 框架</a>、<a href="parameters.html#sources">源项</a>和<a href="parameters.html#fluxes">通量</a>查找参数，或直接检索键名、模型和单位。</dd></div>
-</dl><p class="related" id="changes"><a href="changes.html">查阅 T3D-lyh 的全部改动记录</a></p></main>
+  <main id="main" class="document">
+    <header class="cover">
+      <h1>使用手册</h1>
+      <p>T3D 用平衡给出的磁面几何，将局部源项与穿面通量代入粒子和能量守恒方程，再沿时间推进径向剖面。</p>
+    </header>
+    <section class="manual-contents" aria-labelledby="manual-chapters-title">
+      <h2 id="manual-chapters-title">物理模型与计算流程</h2>
+      <dl class="reading-list">
+        <div id="transport" data-legacy-chapter><dt><a href="transport.html" id="transport-title">输运方程与守恒</a></dt><dd>从磁面平均的粒子与能量方程出发，理解节点上的密度、压强与穿过磁面的粒子率和热功率。</dd></div>
+        <div id="geometry" data-legacy-chapter><dt><a href="geometry.html" id="geometry-title">输入平衡与几何</a></dt><dd>由 VMEC、DESC 等平衡数据取得径向坐标、磁面面积和活动壳体积。</dd></div>
+        <div id="physics" data-legacy-chapter><dt><a href="physics.html" id="physics-title">物理源项与反馈</a></dt><dd>区分碰撞换热、辅助加热、聚变 α 加热与辐射损失，跟踪每个组分的功率收支。</dd></div>
+        <div id="closures" data-legacy-chapter><dt><a href="closures.html" id="closures-title">通量闭合与后端</a></dt><dd>比较参数化闭合、外部输运求解器与文件给定通量，理解其单位、调度与适用条件。</dd></div>
+        <div><dt><a href="transport.html#numerics">离散与时间推进</a></dt><dd>从共享界面到变步长 BDF2，区分 Newton 更新、离散残差和稳态判据。</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="manual-reference">
+      <h2 id="manual-reference">运行与参数查询</h2>
+      <dl class="reading-list">
+        <div id="io" data-legacy-chapter><dt><a href="io.html" id="io-title">IPO</a></dt><dd>按输入、计算、输出三个阶段核对文件。查看<a href="io.html#units">诊断单位</a>和<a href="io.html#restart">重启选帧条件</a>。</dd></div>
+        <div><dt><a href="parameters.html">输入参数索引</a></dt><dd>按<a href="parameters.html#framework">T3D 框架</a>、<a href="parameters.html#sources">源项</a>和<a href="parameters.html#fluxes">通量</a>查找参数，或直接检索键名、模型和单位。</dd></div>
+      </dl>
+    </section>
+    <p class="related" id="changes"><a href="changes.html">查阅 T3D-lyh 的全部改动记录</a></p>
+  </main>
   <nav class="reading-order" aria-label="阅读顺序"><a rel="next" href="transport.html">下一页 · 输运方程与数值求解</a></nav>
   <footer class="doc-footer"><a href="../">T3D 径向输运手册</a><span><a href="GPL-3.0.txt">GNU GPLv3</a></span></footer>
 </div></div>

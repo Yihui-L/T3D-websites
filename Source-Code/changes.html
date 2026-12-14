@@ -55,16 +55,17 @@
   <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> T3D-lyh 改动记录</nav>
   <main id="content" class="document">
   <h1>T3D-lyh 改动记录</h1>
-  <p>维护版累计收录 48 项改动。下文按改动影响的计算环节整理，每项说明行为变化及其适用条件。</p>
+  <p>维护版累计收录 49 项改动。下文按改动影响的计算环节整理，每项说明行为变化及其适用条件。</p>
   <section id="revisions" aria-labelledby="revision-title">
     <h2 id="revision-title">修订沿革</h2>
-    <p>以下五次修订按先后排列。同一功能经历多次修订时，下方条目说明其最终行为。</p>
+    <p>以下六次修订按先后排列。同一功能经历多次修订时，下方条目说明其最终行为。</p>
     <ul>
       <li><code>fc4a678</code> 修正输运推进历史、磁面几何和离散功率平衡。</li>
       <li><code>0598b7e</code> 补全残差与源平衡处理，隔离后端作业。</li>
       <li><code>b8197ee</code> 更新反馈控制、诊断和外部通量闭合。</li>
       <li><code>6ecc1c6</code> 统一迭代中的面约束、源项导入、几何与外部诊断。</li>
       <li><code>d5ac1fe</code> 加入文件给定的径向穿面通量。</li>
+      <li><code>42eed17</code> 默认关闭<a href="#change-rescale">尺寸与场强缩放</a>，加强 <a href="#change-sfincs">SFINCS 通量验收</a>。</li>
     </ul>
   </section>
   <section id="transport" aria-labelledby="transport-title">
@@ -87,6 +88,7 @@
     <h2 id="geometry-title">平衡与几何度量</h2>
     <p>几何文件给出磁面形状。面积、体积导数和径向度量共同决定同一张磁面的通量以及壳内体源的积分。 <a href="geometry.html">输入平衡与几何</a></p>
     <ul class="changes">
+      <li id="change-rescale"><strong>缩放总开关</strong><p><a href="parameters.html#rescale-enabled"><code>[rescale]</code> 的 <code>enabled</code></a> 默认为 <code>false</code>。关闭后忽略所有尺寸与磁场覆盖，VMEC 和 DESC 使用输入平衡。旧算例若依赖缩放，须显式设为 <code>true</code>，包括指定解析几何尺度的算例。</p></li>
       <li id="change-vmec-volume"><strong>VMEC 体积导数</strong><p>从半网格 Nyquist (0,0) 雅可比系数取 dV/ds，再按 ρ=√s 计算 dV/dρ。径向节点和输运面共用一致的面积／体积度量。</p></li>
       <li id="change-surface-area"><strong>磁面面积</strong><p>周期角度采样不重复积分接缝。遇到不支持的非对称 wout 明确报错，不静默忽略非对称项。</p></li>
       <li id="change-rescaling"><strong>基本几何与重标度</strong><p>圆形基本几何的 A/a² 和 a|∇ρ| 使用一致无量纲定义，修正磁场默认与 VMEC LCFS 回退。径向线平均不再带长度单位，非法度量明确报错。</p></li>
@@ -121,7 +123,7 @@
       <li id="change-rr"><strong>Rechester–Rosenbluth</strong><p>在输运面使用同位置的参考归一化，补齐固定压强梯度下的密度扰动响应，不改原三次依赖。</p></li>
       <li id="change-gx"><strong>GX 闭合</strong><p>ReLU 代理保留有符号的湍流能量交换 H 及梯度。先用完整物种集构造受约束梯度扰动，再筛选动力学组分。修复逐半径／角度的 GEQDSK 读取，并检查单样本与非有限输出。</p></li>
       <li id="change-gs2"><strong>GS2-QL</strong><p>修复 GEQDSK 初始化和逐面读取。修正纯静电、零流剪切极限、单 k_y 取样以及有符号的组分权重。准线性模型见 Giacomin 等（2025）。</p></li>
-      <li id="change-sfincs"><strong>SFINCS</strong><p>平衡文件拷贝完成后才启动求解。控制 MPI 秩与线程预算，检查 HDF5 完成标志、非线性收敛、形状及有限值，不把半写或失败输出当作有效通量。</p></li>
+      <li id="change-sfincs"><strong>SFINCS 接口与双极性</strong><p>启动前核对平衡的实际尺寸和场强，按 Fortran 读取顺序写好模板并完成平衡文件复制。按 MPI 进程与线程预算调度任务。逐面核对线性求解记录、HDF5 完成状态、坐标、组分、剖面、归一化和<a href="closures.html#sfincs">电荷通量残差</a>。基础计算或任一梯度扰动未通过时，整组结果不进入输运方程。</p></li>
       <li id="change-cpu-jobs"><strong>GS2／NEO／KNOSOS 作业</strong><p>用有界 CPU 调度和退出状态代替背景 shell 猜测。NEO 的输入解析器成功后才求解，KNOSOS 的径向输出必须齐全。</p></li>
       <li id="change-gpu-mpi"><strong>GX GPU 与 MPI 调度</strong><p>本机按设备分组、每个任务按 GPU 数申请 MPI 秩。修正 Polaris 三卡分配，支持 Slurm／自定义启动器限流和可选的无进展报错。调度测试未用真实 GPU 或 Slurm。</p></li>
       <li id="change-restart-cache"><strong>拒步、缓存与失败清理</strong><p>每次运行使用独立目录，步／迭代／拒步重试有独立标识。检查子进程退出和全部预期输出，终止仍在运行的兄弟作业。GX 仅把已成功并与同一几何匹配的检查点作热启动，不复用旧通量。</p></li>

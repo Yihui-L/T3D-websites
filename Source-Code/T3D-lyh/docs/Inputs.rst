@@ -188,7 +188,93 @@ The ``[[model]]`` group controls the models used to compute fluxes (e.g. turbule
      - Name of the flux model. See :ref:`flux_models` for options.
      - "GX"
 
-Each model has additional parameters that can/should be specified. See the section corresponding to each model in :ref:`flux_models`.
+For model-specific settings, see :ref:`flux_models`.
+
+SFINCS neoclassical fluxes
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+T3D calls SFINCS v3 at the radial flux midpoints for the current profiles
+and for each independent gradient perturbation. A fixed equilibrium still
+allows the ambipolar electric field and the fluxes to change with the profiles.
+
+**T3D input.** Set ``SFINCS_PATH`` to the directory containing the ``sfincs``
+executable, or specify that directory with ``sfincs_path`` in ``[[model]]``.
+The environment variable takes precedence. The following input fragment
+uses the W7-X equilibrium and template distributed with T3D-lyh.
+
+.. code-block:: toml
+
+   [grid]
+   flux_label = "torflux"
+
+   [geometry]
+   geo_option = "vmec"
+   geo_file = "tests/data/wout_w7x.nc"
+
+   [rescale]
+   enabled = false
+
+   [[model]]
+   model = "SFINCS"
+   sfincs_template = "tests/regression/sfincs_template.namelist"
+   sfincs_current_rtol = 1e-3
+   sfincs_current_atol = 1e-14
+
+- Supply a VMEC-format ``wout`` file with the physical size and field of the
+  device. For ``geo_option = "desc"``, start from a VMEC-format ``.nc`` file
+  and keep ``desc_use_vmec_format = true`` for equilibrium updates.
+- Use :math:`\rho = \sqrt{s}`, where :math:`s` is toroidal flux normalized
+  to the last closed flux surface. T3D passes ``rN_wish = rho``, densities in
+  :math:`10^{20}\,\mathrm{m}^{-3}`, temperatures in keV and derivatives
+  with respect to :math:`\rho`. SFINCS handles the conversion to :math:`s`.
+- Set ``mpis_per_sfincs`` and ``cpus_per_sfincs`` to the MPI ranks per job
+  and threads per rank (both default to 1). ``cpus_total`` limits concurrent
+  jobs. With a custom ``run_command``, include the rank count in the launcher
+  and preserve the solver's standard output and error streams.
+
+**SFINCS namelist.** T3D selects geometry scheme 5, radial coordinate 3 for
+both position and gradients, and the Brent ambipolar solve (option 2).
+Use ``RHSMode = 1``, ``solveSystem = .true.`` and ``includePhi1 = .false.``.
+T3D sets ``Delta`` from the reference mass and uses ``alpha = 1`` and
+``nu_n = 0.00833``.
+
+- The supplied template sets ``Er_search_tolerance_f = 1e-12`` and
+  ``NEr_ambipolarSolve = 32`` in ``&general``. Custom templates retain their
+  own search settings. Choose ``Er_min < Er_max``, a positive residual tolerance
+  and an iteration limit of at least 4.
+- For a nonzero initial guess, set ``dPhiHatdrN`` in ``&physicsParameters``
+  to :math:`-\hat a E_r` in SFINCS units. With this normalization, use the
+  numerical values of ``Aminor_p`` in metres and the field in kV/m.
+  SFINCS solves for the final field at each surface.
+
+**Output checks.** Each job writes ``input.namelist``, ``output.out`` and
+``sfincsOutput.h5`` under ``sfincs_outputs`` (default ``sfincs/``).
+
+- T3D requires a successful Brent search and a PETSc linear solver
+  convergence message for every trial field. Keep the output produced by
+  ``-ksp_converged_reason`` in the job log.
+- T3D checks completion status, coordinates, species, profiles, gradients,
+  normalization and a finite ``Er``. In some v3 builds the ``dPhiHatd*``
+  datasets retain the initial guess.
+- T3D reads the last column of ``particleFlux_vm_rN`` and ``heatFlux_vm_rN``
+  for all species before applying the transport normalization.
+
+For each base or perturbed calculation, let :math:`\widehat\Gamma_a` be
+the raw dimensionless radial particle flux of species :math:`a` with
+signed charge number :math:`Z_a`. T3D requires
+
+.. math::
+
+   \left|\sum_a Z_a\widehat\Gamma_a\right|
+   \leq \min\!\left(f_{\rm tol},\,
+   A + R\max_a |Z_a\widehat\Gamma_a|\right).
+
+Here :math:`f_{\rm tol}` is ``Er_search_tolerance_f`` (the v3 default is
+``1e-10`` if omitted). In ``[[model]]``, :math:`A` is ``sfincs_current_atol``
+(default ``1e-14``) and :math:`R` is ``sfincs_current_rtol`` (default
+``1e-3``). Both must be finite and nonnegative. A failed check stops
+collection before any SFINCS flux or derivative is added. Inspect
+``output.out`` and the raw HDF5 fluxes for the affected surface.
 
 species
 +++++++
@@ -456,31 +542,31 @@ The ``[geometry]`` group controls the (tokamak or stellarator) geometry used in 
      - Default
    * - ``[geometry]``
      - ``geo_option``
-     - Type of geometry to use. Options are ``'vmec'``, ``'miller'``, ``'geqdsk'``
-     -
+     - Geometry option. Choose ``'basic'``, ``'vmec'``, ``'desc'``, ``'miller'`` or ``'geqdsk'``.
+     - ``'basic'``
    * - ``[geometry]``
      - ``geo_file``
-     - Geometry file to generate geometry from. For ``geo_option = 'vmec'``, for example, this would be the VMEC ``*wout*.nc`` file.
+     - Equilibrium file. VMEC reads a ``wout`` NetCDF file. DESC accepts a native equilibrium or a VMEC-format ``.nc`` file.
      -
    * - ``[geometry]``
      - ``import``
-     - Import geometry from file specified in [import]. Typically this only used for ``geo_option = 'miller'`` when importing data from TRANSP u-files.
-     -
- 
+     - Read geometry from the file in ``[import]`` for ``geo_option = 'miller'``.
+     - ``false``
 
-Note that there are some requirements for the various options:
+Geometry requirements depend on the selected option.
 
-- ``geo_option = 'vmec'`` requires ``flux_label = 'torflux'`` (in ``[grid]``). 
+- Both ``'vmec'`` and ``'desc'`` require ``flux_label = 'torflux'`` in ``[grid]``.
 - ``geo_option = 'geqdsk'`` requires a consistent ``rminor`` grid and one GX or GS2-QL geometry provider.
 - ``geo_option = 'miller'`` requires ``flux_label = 'rminor'`` and ``import = true``.
-- For DESC, ``desc_device`` accepts ``auto`` (default), ``cpu``, or ``gpu``; it selects the JAX backend before DESC imports it.
+- For DESC, ``desc_device`` selects the JAX backend. Choices are ``auto`` (default), ``cpu`` and ``gpu``.
 - DESC pressure feedback at fixed transport shell volumes can be enabled with
   ``evolve_equilibrium = true`` (legacy alias: ``update_equilibrium``).
   The trigger is the maximum of the old/new and new/old pressure ratios.
   An update must be converged and keep the reference minor radius and shell
   volumes unchanged within numerical tolerance. Moving-volume transport
   and compression work are not implemented. For couplings that need VMEC
-  wout output, set ``desc_use_vmec_format = true``.
+  wout output, set ``desc_use_vmec_format = true`` for the updated
+  equilibria. This setting does not convert an initial DESC ``.h5`` file.
 
 BEAMS3D source model
 ++++++++++++++++++++
@@ -511,53 +597,83 @@ are required; a launcher exit error or missing source profiles is fatal.
 rescale
 +++++++
 
-The ``[rescale]`` group allows one to change the magnetic field or size of a device that is represented by a VMEC output file.
+The boolean ``enabled`` controls the entire ``[rescale]`` group.
+It defaults to ``false``. Omit the group or use the following setting
+to keep the dimensions and field of the input VMEC or DESC equilibrium.
+
+.. code-block:: toml
+
+   [rescale]
+   enabled = false
+
+With rescaling disabled, T3D warns about and ignores other entries in this group,
+including the size and field inputs for ``geo_option = "basic"``.
+The analytic geometry then uses its default major radius of 4 m and
+field of 1 T, with the aspect ratio from ``[geometry]`` (default 4).
+
+**Migrating existing inputs.** Add ``enabled = true`` to reproduce an
+earlier calculation that specified a radius, field or multiplier through
+``[rescale]``. Setting ``L_mult = 1`` leaves the selected reference length
+unchanged. Other length overrides and all field settings remain active
+when the group is enabled.
 
 .. list-table::
-   :widths: 20 20 50 10
+   :widths: 22 63 15
    :width: 100
    :header-rows: 1
 
-   * - Group
-     - Variable
-     - Description
+   * - Variable
+     - Meaning
      - Default
-   * - ``[rescale]``
-     - ``L_def``
-     - Choose a radius to be specified. Options are ``'major'``, ``'minor'``. Note: The aspect ratio is fixed to the value found in the VMEC output file.
-     -
-   * - ``[rescale]``
-     - ``R_major``
-     - If L_def = ``'major``' then R_major sets the major radius in meters. 
-     - L_mult
-   * - ``[rescale]``
-     - ``a_minor``
-     - If L_def = ``'minor``' then a_minor sets the minor radius in meters. 
-     - L_mult
-   * - ``[rescale]``
-     - ``L_mult``
-     - Multiply all linear lengths by L_mult (float). 
-     - 1.0
-   * - ``[rescale]``
-     - ``B_def``
-     - Choose a definition of the magnetic field to be targeted. Options are ``'LCFS'``, ``'volavgB'``. ``'vmecB0'``. 
-     -
-   * - ``[rescale]``
-     - ``Ba``
-     - If B_def = ``'LCFS``' then Ba (float) sets magnetic field (T) through the last closed flux surface, defined to be the toroidal flux through the LCFS divided by the toroidally averaged area of the LCFS. 
+   * - ``enabled``
+     - Set to ``true`` to apply the settings below.
+     - ``false``
+   * - ``L_def``
+     - For VMEC, choose ``'minor'`` or ``'major'`` to supply a reference radius.
+       Otherwise use the equilibrium dimensions.
+     - Unset
+   * - ``a_minor``
+     - Reference minor radius in metres.
      - 0
-   * - ``[rescale]``
-     - ``vmecB0``
-     - If B_def = ``'vmecB0``' then vmecB0 (float) sets the on-axis magnetic field (T), defined to be <R B>/<R>, where <...> is the toroidal average.
-     - B_mult
-   * - ``[rescale]``
-     - ``volavgB``
-     - If B_def = ``'volavgB``' then volavgB (float) sets the volume averaged magnetic field strength (T).
-     - B_mult
-   * - ``[rescale]``
-     - ``B_mult``
-     - Multiply the magnetic field by B_mult (float). 
-     - 1.0
+   * - ``R_major``
+     - Reference major radius in metres.
+     - 0
+   * - ``L_mult``
+     - Dimensionless multiplier applied to the selected reference length.
+     - 1
+   * - ``B_def``
+     - For VMEC, choose ``'LCFS'``, ``'vmecB0'`` or ``'volavgB'`` to specify a
+       target field. Otherwise use the equilibrium field.
+     - Unset
+   * - ``Ba``
+     - For ``'LCFS'``, the reference field in T. VMEC gives
+       :math:`B_a = |\Phi_{\rm edge}|/(\pi a^2)`. A zero input retains this value.
+     - 0
+   * - ``vmecB0``
+     - For ``'vmecB0'``, the target magnitude of the VMEC ``b0`` field in T.
+     - 0
+   * - ``volavgB``
+     - For ``'volavgB'``, the target volume-averaged field strength in T.
+     - 0
+   * - ``B_mult``
+     - Dimensionless multiplier applied after selecting the reference field.
+     - 1
+
+The geometry determines which inputs take effect.
+
+- **VMEC** preserves the aspect ratio. Supply a positive radius when selecting
+  ``'minor'`` or ``'major'`` and a positive field for ``'vmecB0'`` or ``'volavgB'``.
+- **DESC and GEQDSK** use nonzero ``a_minor`` and ``Ba`` directly as reference
+  values, independently of ``L_def`` and ``B_def``. Otherwise the equilibrium
+  supplies the references.
+- **Basic** uses the specified radius and ``[geometry].AspectRatio`` to derive
+  the other radius. Supply ``Ba`` for the field or select ``'vmecB0'`` or
+  ``'volavgB'`` to use the corresponding input as the analytic field.
+- **Miller** takes its geometry from the imported data.
+
+Rescaling changes quantities inside T3D and leaves the equilibrium file
+unchanged. SFINCS and BEAMS3D read that file directly and reject a
+T3D-only change of physical size or field strength.
 
        
 physics

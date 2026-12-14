@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="T3D 径向输运手册 · T3D 径向输运手册">
+  <meta name="description" content="T3D 的径向输运方程、运行流程、输入参数、版本改动和两个 ReLU 算例。">
   <link rel="canonical" href="https://yihui-l.github.io/T3D-websites/">
   <title>T3D 径向输运手册 · T3D 手册</title>
   <link rel="stylesheet" href="Source-Code/styles.css">
@@ -53,16 +53,27 @@
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
   <nav class="crumbs" aria-label="面包屑"><a href="./">手册首页</a></nav>
-  <main id="main" class="document"><header class="cover"><h1>T3D 径向输运手册</h1><p>T3D 在给定的磁面几何上推进各组分的密度和压强。粒子与能量如何在壳层中积累，取决于局部源项和相邻磁面之间的净通量。</p></header><dl class="reading-list">
-<div><dt><a href="Source-Code/">使用手册</a></dt><dd>从守恒方程和几何出发，了解源项、通量与时间推进。查阅 <a href="Source-Code/io.html">IPO</a> 或按框架、源项和通量浏览<a href="Source-Code/parameters.html">输入参数索引</a>。</dd></div>
-<div><dt><a href="Source-Code/changes.html">T3D-lyh 改动记录</a></dt><dd>按计算环节查阅 48 项维护改动，核对它们如何影响求解、诊断和重启。</dd></div>
-</dl>
-    <section aria-labelledby="cases"><h2 id="cases">算例</h2>
+  <main id="main" class="document">
+    <header class="cover">
+      <h1>T3D 径向输运手册</h1>
+      <p>T3D 在给定的磁面几何上推进各组分的密度和压强。局部源项和穿过壳层边界的净通量共同决定壳内的粒子数与热能如何变化。</p>
+    </header>
+    <section aria-labelledby="guide">
+      <h2 id="guide">模型、输入与版本</h2>
       <dl class="reading-list">
-        <div><dt><a href="W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></dt><dd>固定 VMEC 平衡和电子温度，对照两个版本的氢离子温度、穿面热功率和离散守恒。</dd></div>
-        <div><dt><a href="W7X-ReLU-TeTi/">ReLU 电子与离子双温度输运</a></dt><dd>在 W7-X 尺度的解析几何上给电子施加 200 kW 高斯热源，同时推进电子和氢离子温度，跟踪碰撞换热与向外输运。</dd></div>
+        <div><dt><a href="Source-Code/">使用手册</a></dt><dd>从<a href="Source-Code/transport.html">守恒方程</a>出发，了解平衡几何、源项、通量与时间推进。查阅 <a href="Source-Code/io.html">IPO</a> 核对运行流程、输出单位和重启条件。</dd></div>
+        <div><dt><a href="Source-Code/parameters.html">输入参数索引</a></dt><dd>按<a href="Source-Code/parameters.html#framework">框架设置</a>、<a href="Source-Code/parameters.html#sources">源项</a>和<a href="Source-Code/parameters.html#fluxes">通量</a>查找输入键、默认值和生效条件。</dd></div>
+        <div><dt><a href="Source-Code/changes.html">T3D-lyh 改动记录</a></dt><dd>按计算环节查阅 49 项维护改动，核对它们如何影响求解、诊断和重启。</dd></div>
       </dl>
-    </section></main>
+    </section>
+    <section aria-labelledby="cases">
+      <h2 id="cases">算例</h2>
+      <dl class="reading-list">
+        <div><dt><a href="W7X-ReLU-lyh/">W7-X ReLU 离子热输运</a></dt><dd>固定 VMEC 平衡、密度与电子温度，比较两个版本的氢离子温度和穿面热功率，检验离散能量守恒。</dd></div>
+        <div><dt><a href="W7X-ReLU-TeTi/">ReLU 电子与离子双温度输运</a></dt><dd>在 W7-X 尺度的解析几何中施加 200 kW 的高斯电子热源，同时推进电子和氢离子温度，跟踪碰撞换热与向外输运。</dd></div>
+      </dl>
+    </section>
+  </main>
   <footer class="doc-footer"><a href="./">T3D 径向输运手册</a><span><a href="Source-Code/GPL-3.0.txt">GNU GPLv3</a></span></footer>
 </div></div>
 </body>

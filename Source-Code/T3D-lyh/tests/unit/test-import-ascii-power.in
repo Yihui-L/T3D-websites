@@ -47,5 +47,6 @@
   AspectRatio = 1.6
 
 [rescale]
+  enabled = true
   a_minor = 0.5
   Ba = 1.0

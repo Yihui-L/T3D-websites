@@ -12,6 +12,8 @@
 
 ## 运行与输出
 
+新版 T3D-lyh 默认关闭 `[rescale]`。复现解析几何时，请使用已显式设置 `enabled = true` 的[主算例](current/ecrh_two_temperature.in)、[关闭碰撞对照](current/no-collisions.in)和[加密对照](current/refined.in)。原始输入和历史结果保留在原路径。
+
 三组运行使用 T3D-lyh 修订 `d5ac1fe128b7ab0c841b213890e7e9d8b56920f3`。在已安装该版本的环境和独立的运行目录执行：
 
 ```sh

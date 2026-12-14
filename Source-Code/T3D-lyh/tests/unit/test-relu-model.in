@@ -33,6 +33,7 @@ pressure_relu_flux = { critical_gradient = 2, slope = 0.5 }
  AspectRatio = 4.0
  
 [rescale]
+ enabled = true
  L_def = 'minor'
  a_minor = 2.0 
  Ba = 1.0

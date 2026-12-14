@@ -58,14 +58,40 @@
 <section id="geometry" class="manual-chapter" aria-labelledby="geometry-title">
   <h1 id="geometry-title">平衡与几何<a href="#geometry" class="headerlink" aria-label="本章链接">¶</a></h1>
   <div class="module-guide">
-<h2 id="overview">磁面坐标、几何与工作范围<a href="#overview" class="headerlink" aria-label="本段链接">¶</a></h2>
-<p>仿星器采用 <code>torflux</code>，令 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math> 为磁面面积，则：</p>
+<h2 id="overview">从磁通到壳体积<a href="#overview" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>仿星器计算使用 <code>torflux</code>。先以最外闭合磁面（LCFS）的环向磁通归一化，得到磁通标签 <var>s</var>，再取平方根定义径向坐标 <var>ρ</var>。</p>
 <div class="formula" role="region" aria-label="环向磁通坐标和磁面几何" tabindex="0">
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ρ</mi><mo>=</mo><msqrt><mi>s</mi></msqrt><mo separator="true">,</mo><mspace width="2em"/><mi>s</mi><mo>=</mo><mfrac><msub><mi mathvariant="normal">Φ</mi><mi mathvariant="normal">t</mi></msub><msub><mi mathvariant="normal">Φ</mi><mrow><mi mathvariant="normal">t</mi><mo separator="true">,</mo><mi>L</mi><mi>C</mi><mi>F</mi><mi>S</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">\rho=\sqrt{s},\qquad s=\frac{\Phi_{\mathrm t}}{\Phi_{\mathrm t,LCFS}}</annotation></semantics></math>
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mrow><mi mathvariant="normal">d</mi><mi>V</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>ρ</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mi>ρ</mi><mfrac><mrow><mi mathvariant="normal">d</mi><mi>V</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>s</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>A</mi><mo>=</mo><msup><mi>V</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">\frac{\mathrm d V}{\mathrm d\rho}=2\rho\frac{\mathrm d V}{\mathrm ds},\qquad A=V&#x27;\langle\lvert\nabla\rho\rvert\rangle</annotation></semantics></math>
 </div>
-<p>只有得到正确的磁面投影或面积平均后，才能把热流密度换成穿面功率。代码保存 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi mathvariant="normal">/</mi><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">A/a^2</annotation></semantics></math>、<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">a\langle\lvert\nabla\rho\rvert\rangle</annotation></semantics></math> 等无量纲度量；活动壳体积近似为 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>a</mi><mn>3</mn></msup><mi mathvariant="normal">Δ</mi><mi>ρ</mi><mtext> </mtext><mo stretchy="false">(</mo><mi>A</mi><mi mathvariant="normal">/</mi><msup><mi>a</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">a^3\Delta\rho\,(A/a^2)/(a\langle\lvert\nabla\rho\rvert\rangle)</annotation></semantics></math>。<code>rho_edge</code> 是指定的剖面边界，不必是 LCFS。</p>
-<p><strong>I/O。</strong> <code>[geometry]</code>/<code>[rescale]</code> 选择平衡和尺寸：<code>vmec</code> 读 <code>wout*.nc</code>（半网格 Nyquist (0,0) 雅可比提供体积导数；本版拒绝不支持的非对称文件）；<code>desc</code> 读原生平衡文件（可按后端需要导出 VMEC）；<code>geqdsk</code> 在 <code>rminor</code> 网格上由唯一兼容的 GX 或 GS2-QL 提供几何；<code>miller</code> 用兼容导入取得参数；<code>basic</code> 是解析简化几何。输出含节点/面面积、径向度量和逐帧几何记录。默认固定几何；在线 DESC 更新仅支持保持演化壳体积与参考小半径的收敛候选，不含移动磁面、压缩功或自举电流闭合。不同文件与后端的条件见<a href="parameters.html">输入参数索引</a>。</p>
+<ul>
+  <li><strong>面积与体积</strong>　<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi></mrow><annotation encoding="application/x-tex">A</annotation></semantics></math> 是磁面面积，<var>V</var> 是该磁面包围的体积。把热流密度换算成穿面功率时，要先做相应的投影或面积平均。</li>
+  <li><strong>几何度量</strong>　以小半径 <var>a</var> 归一化后，T3D 保存 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi mathvariant="normal">/</mi><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">A/a^2</annotation></semantics></math> 和 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">a\langle\lvert\nabla\rho\rvert\rangle</annotation></semantics></math>。每个活动壳的体积近似为 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>a</mi><mn>3</mn></msup><mi mathvariant="normal">Δ</mi><mi>ρ</mi><mtext> </mtext><mo stretchy="false">(</mo><mi>A</mi><mi mathvariant="normal">/</mi><msup><mi>a</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">a^3\Delta\rho\,(A/a^2)/(a\langle\lvert\nabla\rho\rvert\rangle)</annotation></semantics></math>。</li>
+  <li><strong>剖面边界</strong>　<code>rho_edge</code> 决定剖面在哪个磁面结束。即使只计算到 ρ = 0.7，坐标仍以 LCFS 归一化。</li>
+</ul>
+<h2 id="equilibrium">选择输入平衡<a href="#equilibrium" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>在 <a href="parameters.html#geometry"><code>[geometry]</code></a> 中选择 <code>geo_option</code>。计算后可在输出中检查节点与通量面的面积、径向度量以及逐帧平衡记录。</p>
+<h3>VMEC 与 DESC</h3>
+<ul>
+  <li><strong>VMEC</strong>　读取 <code>wout*.nc</code>。半网格雅可比的 Nyquist 零模给出体积导数。当前版本要求仿星器对称的平衡。</li>
+  <li><strong>DESC</strong>　读取原生平衡或 VMEC 格式的 <code>.nc</code>。若耦合 <a href="closures.html#sfincs">SFINCS</a>，初始平衡也需要 VMEC 格式。<code>desc_use_vmec_format</code> 控制随后更新的平衡输出格式。</li>
+</ul>
+<p>默认保持平衡固定。在线 DESC 更新只接受已收敛且保持参考小半径和活动壳体积的平衡。当前输运方程未包含磁面移动、压缩功或自举电流闭合。</p>
+<h3>其他几何选项</h3>
+<ul>
+  <li><code>geqdsk</code> 使用 <code>rminor</code>，由 GX 或 GS2-QL 其中一个兼容模型提供几何。</li>
+  <li><code>miller</code> 从兼容的导入文件读取几何参数，同样使用 <code>rminor</code>。</li>
+  <li><code>basic</code> 采用解析几何。若需指定设备尺寸与场强，按下节显式开启缩放。</li>
+</ul>
+<h2 id="rescale">保留原始尺寸与磁场<a href="#rescale" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>直接使用 VMEC 或 DESC 平衡时，省略 <code>[rescale]</code> 即可。也可以在旧输入中保留各项数值，用下面的设置统一关闭。</p>
+<pre><code>[rescale]
+enabled = false</code></pre>
+<ul>
+  <li><strong>关闭</strong>　所有尺寸、场强、倍率和参考值覆盖都被忽略。旧文件若仍列出这些参数，运行日志会给出提示。</li>
+  <li><strong>开启</strong>　设置 <code>enabled = true</code> 后，长度和磁场按各自规则调整。<code>L_mult = 1</code> 仍允许指定目标半径和改变磁场。</li>
+</ul>
+<p>缩放不会改写输入平衡。SFINCS 和 BEAMS3D 读取原始文件，若实际尺寸或磁场不一致，程序会在启动外部计算前报错。详见<a href="parameters.html#rescale">缩放参数表</a>。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#geometry">查阅本章对应的维护改动 →</a></p>
 </section>
