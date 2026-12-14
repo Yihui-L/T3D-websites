@@ -6,7 +6,7 @@ The [public source directory](https://github.com/Yihui-L/T3D-websites/tree/main/
 | --- | --- |
 | Upstream release | [gyrokinetics/t3d](https://bitbucket.org/gyrokinetics/t3d), v0.1.0, source commit `74a06dfdf8e005e6bc72ef79859413ba69abd626` |
 | Maintained source revision | `d5ac1fe128b7ab0c841b213890e7e9d8b56920f3` |
-| Source archive used for verification | Private repository `Yihui-L/T3D-docs`, commit `187f015bdb2610baf749bd8889ac3fba8fbebd04`, directory `T3D-lyh/` |
+| Source archive used for verification | Private repository `Yihui-L/T3D-docs`, commit `81638205c32f560570999bffcb3aabd0d9d82726`, directory `T3D-lyh/` |
 | Public copy | `Yihui-L/T3D-websites`, branch `main`, directory `Source-Code/T3D-lyh/` |
 | Shared Git tree | `4f482a9d83a76a437572a04a5ace940328ad2b69` (164 tracked files) |
 

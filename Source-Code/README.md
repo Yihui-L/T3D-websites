@@ -1,4 +1,4 @@
-# T3D-lyh 源码手册
+# T3D-lyh 使用手册
 
 TRINITY3D · 一维径向输运
 
@@ -6,7 +6,7 @@ TRINITY3D · 一维径向输运
 
 维护此页时，将同一功能或影响范围的修改并入已有条目，独立主题另列一项。条目随源码更新，说明当前行为、适用范围及相关验证。
 
-[源码版本说明](SOURCE_VERSION.md) · [在线程序手册](https://yihui-l.github.io/T3D-websites/Source-Code/) · [完整输入参数](PARAMETERS.md) · [W7-X ReLU 算例](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/)
+[源码版本说明](SOURCE_VERSION.md) · [在线程序手册](https://yihui-l.github.io/T3D-websites/Source-Code/) · [输入参数索引](PARAMETERS.md) · [W7-X ReLU 算例](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/)
 
 ## 章节目录
 
@@ -14,7 +14,7 @@ TRINITY3D · 一维径向输运
 - [02 · 平衡与几何](#geometry)
 - [03 · 物理源项与反馈](#physics)
 - [04 · 通量模型与并行调度](#closures)
-- [05 · 输入、重启与诊断输出](#io)
+- [05 · IPO](#io)
 
 <a name="transport"></a>
 
@@ -90,7 +90,7 @@ TRINITY3D · 一维径向输运
 - 杂质辐射是电子能量汇，按 `nₑΣᵢnᵢLᵢ(Tₑ)` 组装；包含谱线、复合和轫致辐射的模型开启时，不重复加独立的轫致辐射 `∝ Zₑff nₑ²√Tₑ`。可另计通量后端提供的湍流组分间能量交换。
 - 可选功率或边界反馈在已接受步之间更新；Sudo 是经验密度控制，不是额外演化方程。辅助功率反馈也不读取时变文件。
 
-**I/O。** `[physics]` 开关物理源，`[[species]].aux_particle_source / aux_power_source` 给规定源，`[[source]]` 选择外部沉积后端，`[time_dependence]` 控制反馈。正的热源表示向该组分加热，诊断以分项和总量分别输出；活动壳功率积分排除固定边界节点。完整[源参数和配置](PARAMETERS.md)。
+**I/O。** `[physics]` 开关物理源，`[[species]].aux_particle_source / aux_power_source` 给规定源，`[[source]]` 选择外部沉积后端，`[time_dependence]` 控制反馈。正的热源表示向该组分加热，诊断以分项和总量分别输出；活动壳功率积分排除固定边界节点。完整[源项输入参数](PARAMETERS.md#sources)。
 
 ### 相对上游的改动
 
@@ -118,7 +118,7 @@ TRINITY3D · 一维径向输运
 - **外部计算：** GX 与 GS2-QL 提供湍流/准线性输运；SFINCS、KNOSOS 与 NEO 提供新经典输运。T3D 给出各面当前态及梯度，按后端需要提交扰动计算；后端的局部响应进入隐式迭代。模板和可执行程序不是外部通量表；并行与缓存只改变调度方式，不应改变方程。
 - **文件给定：** `model = "Import"` 读静态穿面 Γ（10²⁰ s⁻¹）或 Q（MW），用有符号线性插值到活动通量面，不外推；保持维度值，不给 Jacobian 增添虚假剖面导数。允许与非重复的在线分量相加，不应在回放总量后又叠加已含的模型。
 
-**I/O。** `[[model]]` 可重复声明兼容的加性闭合，用唯一标签区分输出；特定后端依赖其输入模板、所需平衡和运行环境。末帧不同步的外部诊断不标为有效。计算能力与实跑验证是两件事；见[模型与外部源完整参数](PARAMETERS.md)和[逐项改动](#closures)。
+**I/O。** `[[model]]` 可重复声明兼容的加性闭合，用唯一标签区分输出；特定后端依赖其输入模板、所需平衡和运行环境。末帧不同步的外部诊断不标为有效。计算能力与实跑验证是两件事；见[通量输入参数](PARAMETERS.md#fluxes)和[逐项改动](#closures)。
 
 ### 相对上游的改动
 
@@ -136,7 +136,7 @@ TRINITY3D · 一维径向输运
 
 <a name="io"></a>
 
-## 05 · 输入、重启与诊断输出
+## 05 · IPO
 
 ### 输入 → 计算 → 输出
 
@@ -166,3 +166,14 @@ TRINITY3D · 一维径向输运
 - **TOML 写回与运行入口：** 字符串、嵌套表和数组可写回并重新读入。源码快照可用 python -m t3d 启动；输入扩展名错误返回非零且不创建输出日志。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/TrinityIO.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_iterative_io.py)
 - **TRANSP / JETTO 导入：** TRANSP 用质量和电荷辨认离子，不用电子密度补缺；处理单字符串与多源通道，校验径向网格和单位。JETTO 缺测值不再被当作物理数据。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/Import.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_iterative_io.py)
 - **模型标签与失败诊断：** 单表和数组语法用同一诊断标签和计数，检查复合变量名碰撞；计算失败后不保留上一帧的有效诊断标记。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/FluxModels.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_iterative_io.py)
+
+## 维护输入参数索引
+
+在 [PARAMETERS.md](PARAMETERS.md) 中分别维护 [T3D 框架](PARAMETERS.md#framework)、[源项](PARAMETERS.md#sources)和[通量](PARAMETERS.md#fluxes)。每个接口有独立的三级标题和稳定的英文锚点。新增接口时，在对应分区复制相邻小节的结构。标题前的注释依次记录目录类别、短标题和要保留的旧锚点。表格按参数、默认值、类型与单位、含义与条件排列。
+
+从仓库根目录运行以下命令，更新参数页正文、页内目录和全站搜索索引，再检查生成结果。脚本使用 Python 3.9 或更高版本的标准库。
+
+```sh
+python3 Source-Code/tools/build_parameters.py
+python3 Source-Code/tools/build_parameters.py --check
+```

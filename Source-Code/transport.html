@@ -20,14 +20,14 @@
   </div>
   <nav class="side-toc" aria-label="全站目录">
     <section>
-      <h2><a href="./">源码知识</a></h2>
+      <h2><a href="./">使用手册</a></h2>
       <ul>
         <li><a href="transport.html" aria-current="page">输运方程与守恒</a></li>
         <li><a href="geometry.html">输入平衡与几何</a></li>
         <li><a href="physics.html">物理源项与反馈</a></li>
         <li><a href="closures.html">通量闭合与后端</a></li>
         <li><a href="transport.html#numerics">离散与时间推进</a></li>
-        <li><a href="io.html">输入、重启与输出</a></li>
+        <li><a href="io.html">IPO</a></li>
         <li><a href="parameters.html">输入参数索引</a></li>
       </ul>
     </section>
@@ -52,7 +52,7 @@
   </nav>
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
-  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">源码知识</a> <span>/</span> 输运方程与守恒</nav>
+  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">使用手册</a> <span>/</span> 输运方程与守恒</nav>
   <main class="document" id="main">
 
 <section id="transport" class="manual-chapter" aria-labelledby="transport-title">
@@ -76,12 +76,12 @@
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mfrac><mrow><mi mathvariant="normal">d</mi><mi>y</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mo fence="true">∣</mo></mrow><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>≈</mo><mfrac><mn>1</mn><mi>h</mi></mfrac><mrow><mo fence="true">[</mo><mfrac><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mi>r</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>r</mi></mrow></mfrac><msub><mi>y</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><mo stretchy="false">)</mo><msub><mi>y</mi><mi>n</mi></msub><mo>+</mo><mfrac><msup><mi>r</mi><mn>2</mn></msup><mrow><mn>1</mn><mo>+</mo><mi>r</mi></mrow></mfrac><msub><mi>y</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\left.\frac{\mathrm d y}{\mathrm dt}\right|_{n+1}\approx \frac{1}{h}\left[\frac{1+2r}{1+r}y_{n+1}-(1+r)y_n+\frac{r^2}{1+r}y_{n-1}\right]</annotation></semantics></math>
 </div>
 <p>隐式迭代对同一离散残差线性化；Newton 更新量、时间离散残差和空间稳态残差分别记录。只有接受的步进入历史，拒步恢复旧态。默认 Newton 接受容差不等于实验或网格收敛。论文参见 <a href="https://doi.org/10.1063/1.3323082">Barnes 等：TRINITY</a>、<a href="https://doi.org/10.1017/S0022377824001107">Giacomin 等：T3D 方程与准线性闭合，§4.1</a>。</p>
-<p><strong>I/O。</strong> <code>[grid]</code> 决定节点和面，<code>[time]</code> 控制时间离散，<code>[[species]]</code> 设初值、边界、演化及约束；求解器读取界面 Γ/Q 与节点源项，输出 n、p、T、时间指标和功率余额。详见<a href="parameters.html">参数表</a>。</p>
+<p><strong>I/O。</strong> <code>[grid]</code> 决定节点和面，<code>[time]</code> 控制时间离散，<code>[[species]]</code> 设初值、边界、演化及约束；求解器读取界面 Γ/Q 与节点源项，输出 n、p、T、时间指标和功率余额。详见<a href="parameters.html#framework">框架参数</a>。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#transport">查阅本章对应的维护改动 →</a></p>
 </section>
     </main>
-  <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="index.html">上一页 · 源码知识</a>
+  <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="index.html">上一页 · 使用手册</a>
 <a rel="next" href="geometry.html">下一页 · 输入平衡与几何</a></nav>
   <footer class="doc-footer"><a href="../">T3D 径向输运手册</a><span><a href="GPL-3.0.txt">GNU GPLv3</a></span></footer>
 </div></div>

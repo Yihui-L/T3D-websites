@@ -20,14 +20,14 @@
   </div>
   <nav class="side-toc" aria-label="全站目录">
     <section>
-      <h2><a href="./">源码知识</a></h2>
+      <h2><a href="./">使用手册</a></h2>
       <ul>
         <li><a href="transport.html">输运方程与守恒</a></li>
         <li><a href="geometry.html">输入平衡与几何</a></li>
         <li><a href="physics.html">物理源项与反馈</a></li>
         <li><a href="closures.html" aria-current="page">通量闭合与后端</a></li>
         <li><a href="transport.html#numerics">离散与时间推进</a></li>
-        <li><a href="io.html">输入、重启与输出</a></li>
+        <li><a href="io.html">IPO</a></li>
         <li><a href="parameters.html">输入参数索引</a></li>
       </ul>
     </section>
@@ -52,7 +52,7 @@
   </nav>
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
-  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">源码知识</a> <span>/</span> 通量闭合与后端</nav>
+  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">使用手册</a> <span>/</span> 通量闭合与后端</nav>
   <main class="document" id="main">
 
 <section id="closures" class="manual-chapter" aria-labelledby="closures-title">
@@ -75,13 +75,13 @@
 <li><strong>文件给定：</strong> <code>model = &quot;Import&quot;</code> 读静态穿面 Γ（10²⁰ s⁻¹）或 Q（MW），用有符号线性插值到活动通量面，不外推；保持维度值，不给 Jacobian 增添虚假剖面导数。允许与非重复的在线分量相加，不应在回放总量后又叠加已含的模型。</li>
 </ul>
 <p>固定平衡只固定几何。隐式求解中，剖面和梯度随迭代更新，需要时会重新计算基态通量和梯度扰动响应。SFINCS 的 W7-X 单面运行与 GACODE NEO 的 Miller 轴对称运行各自检验了对应接口；两者的适用几何和验证范围不同。</p>
-<p><strong>I/O。</strong> <code>[[model]]</code> 可重复声明兼容的加性闭合，用唯一标签区分输出；特定后端依赖其输入模板、所需平衡和运行环境。末帧不同步的外部诊断不标为有效。计算能力与实跑验证是两件事；见<a href="parameters.html">模型与外部源完整参数</a>和<a href="#changes">逐项改动</a>。</p>
+<p><strong>I/O。</strong> <code>[[model]]</code> 可重复声明兼容的加性闭合，用唯一标签区分输出；特定后端依赖其输入模板、所需平衡和运行环境。末帧不同步的外部诊断不标为有效。计算能力与实跑验证是两件事；见<a href="parameters.html#fluxes">通量输入参数</a>和<a href="#changes">逐项改动</a>。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#closures">查阅本章对应的维护改动 →</a></p>
 </section>
     </main>
   <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="physics.html">上一页 · 物理源项与反馈</a>
-<a rel="next" href="io.html">下一页 · 输入、重启与输出</a></nav>
+<a rel="next" href="io.html">下一页 · IPO</a></nav>
   <footer class="doc-footer"><a href="../">T3D 径向输运手册</a><span><a href="GPL-3.0.txt">GNU GPLv3</a></span></footer>
 </div></div>
 </body>

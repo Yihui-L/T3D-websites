@@ -20,14 +20,14 @@
   </div>
   <nav class="side-toc" aria-label="全站目录">
     <section>
-      <h2><a href="./">源码知识</a></h2>
+      <h2><a href="./">使用手册</a></h2>
       <ul>
         <li><a href="transport.html">输运方程与守恒</a></li>
         <li><a href="geometry.html" aria-current="page">输入平衡与几何</a></li>
         <li><a href="physics.html">物理源项与反馈</a></li>
         <li><a href="closures.html">通量闭合与后端</a></li>
         <li><a href="transport.html#numerics">离散与时间推进</a></li>
-        <li><a href="io.html">输入、重启与输出</a></li>
+        <li><a href="io.html">IPO</a></li>
         <li><a href="parameters.html">输入参数索引</a></li>
       </ul>
     </section>
@@ -52,7 +52,7 @@
   </nav>
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
-  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">源码知识</a> <span>/</span> 输入平衡与几何</nav>
+  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">使用手册</a> <span>/</span> 输入平衡与几何</nav>
   <main class="document" id="main">
 
 <section id="geometry" class="manual-chapter" aria-labelledby="geometry-title">
@@ -65,7 +65,7 @@
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mrow><mi mathvariant="normal">d</mi><mi>V</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>ρ</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mi>ρ</mi><mfrac><mrow><mi mathvariant="normal">d</mi><mi>V</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>s</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>A</mi><mo>=</mo><msup><mi>V</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">\frac{\mathrm d V}{\mathrm d\rho}=2\rho\frac{\mathrm d V}{\mathrm ds},\qquad A=V&#x27;\langle\lvert\nabla\rho\rvert\rangle</annotation></semantics></math>
 </div>
 <p>只有得到正确的磁面投影或面积平均后，才能把热流密度换成穿面功率。代码保存 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi mathvariant="normal">/</mi><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">A/a^2</annotation></semantics></math>、<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">a\langle\lvert\nabla\rho\rvert\rangle</annotation></semantics></math> 等无量纲度量；活动壳体积近似为 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>a</mi><mn>3</mn></msup><mi mathvariant="normal">Δ</mi><mi>ρ</mi><mtext> </mtext><mo stretchy="false">(</mo><mi>A</mi><mi mathvariant="normal">/</mi><msup><mi>a</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">⟨</mo><mo stretchy="false">∣</mo><mi mathvariant="normal">∇</mi><mi>ρ</mi><mo stretchy="false">∣</mo><mo stretchy="false">⟩</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">a^3\Delta\rho\,(A/a^2)/(a\langle\lvert\nabla\rho\rvert\rangle)</annotation></semantics></math>。<code>rho_edge</code> 是指定的剖面边界，不必是 LCFS。</p>
-<p><strong>I/O。</strong> <code>[geometry]</code>/<code>[rescale]</code> 选择平衡和尺寸：<code>vmec</code> 读 <code>wout*.nc</code>（半网格 Nyquist (0,0) 雅可比提供体积导数；本版拒绝不支持的非对称文件）；<code>desc</code> 读原生平衡文件（可按后端需要导出 VMEC）；<code>geqdsk</code> 在 <code>rminor</code> 网格上由唯一兼容的 GX 或 GS2-QL 提供几何；<code>miller</code> 用兼容导入取得参数；<code>basic</code> 是解析简化几何。输出含节点/面面积、径向度量和逐帧几何记录。默认固定几何；在线 DESC 更新仅支持保持演化壳体积与参考小半径的收敛候选，不含移动磁面、压缩功或自举电流闭合。不同文件与后端的条件见<a href="parameters.html">参数表</a>。</p>
+<p><strong>I/O。</strong> <code>[geometry]</code>/<code>[rescale]</code> 选择平衡和尺寸：<code>vmec</code> 读 <code>wout*.nc</code>（半网格 Nyquist (0,0) 雅可比提供体积导数；本版拒绝不支持的非对称文件）；<code>desc</code> 读原生平衡文件（可按后端需要导出 VMEC）；<code>geqdsk</code> 在 <code>rminor</code> 网格上由唯一兼容的 GX 或 GS2-QL 提供几何；<code>miller</code> 用兼容导入取得参数；<code>basic</code> 是解析简化几何。输出含节点/面面积、径向度量和逐帧几何记录。默认固定几何；在线 DESC 更新仅支持保持演化壳体积与参考小半径的收敛候选，不含移动磁面、压缩功或自举电流闭合。不同文件与后端的条件见<a href="parameters.html">输入参数索引</a>。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#geometry">查阅本章对应的维护改动 →</a></p>
 </section>
