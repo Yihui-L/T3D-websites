@@ -4,7 +4,8 @@
 
 | 栏目 | 内容 |
 | --- | --- |
-| [源码知识](https://yihui-l.github.io/T3D-websites/Source-Code/) | 从输入平衡、几何和体源项出发，理解磁面平均守恒方程、通量闭合、径向离散、时间推进和输入输出。 |
+| [使用手册](https://yihui-l.github.io/T3D-websites/Source-Code/) | 从输入平衡、几何和体源项出发，理解磁面平均守恒方程、通量闭合、径向离散、时间推进。通过 [IPO](https://yihui-l.github.io/T3D-websites/Source-Code/io.html) 查阅文件、重启和诊断。 |
+| [输入参数索引](https://yihui-l.github.io/T3D-websites/Source-Code/parameters.html) | 分别查阅 [T3D 框架](https://yihui-l.github.io/T3D-websites/Source-Code/parameters.html#framework)、[源项](https://yihui-l.github.io/T3D-websites/Source-Code/parameters.html#sources)和[通量](https://yihui-l.github.io/T3D-websites/Source-Code/parameters.html#fluxes)。每个内置模型、文件导入方式和外部程序都有独立说明。 |
 | [T3D-lyh 改动记录](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) | 按五次修订和计算环节查阅 48 项改动，追溯它们对守恒、求解和诊断的影响。 |
 | [W7-X ReLU 离子热输运](https://yihui-l.github.io/T3D-websites/W7X-ReLU-lyh/) | 固定 VMEC 平衡、电子温度和密度，只推进氢温。两版均完成 8 个接受步，在 0.374056 s 比较温度剖面与离散功率收支。 |
 | [ReLU 电子与离子双温度输运](https://yihui-l.github.io/T3D-websites/W7X-ReLU-TeTi/) | 在 W7-X 尺度的解析几何中施加 200 kW 电子加热。主算例推进至 1 s，另附关闭碰撞及加密网格与时间步的对照。 |

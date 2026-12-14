@@ -20,14 +20,14 @@
   </div>
   <nav class="side-toc" aria-label="全站目录">
     <section>
-      <h2><a href="./">源码知识</a></h2>
+      <h2><a href="./">使用手册</a></h2>
       <ul>
         <li><a href="transport.html">输运方程与守恒</a></li>
         <li><a href="geometry.html">输入平衡与几何</a></li>
         <li><a href="physics.html" aria-current="page">物理源项与反馈</a></li>
         <li><a href="closures.html">通量闭合与后端</a></li>
         <li><a href="transport.html#numerics">离散与时间推进</a></li>
-        <li><a href="io.html">输入、重启与输出</a></li>
+        <li><a href="io.html">IPO</a></li>
         <li><a href="parameters.html">输入参数索引</a></li>
       </ul>
     </section>
@@ -52,7 +52,7 @@
   </nav>
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
-  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">源码知识</a> <span>/</span> 物理源项与反馈</nav>
+  <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">使用手册</a> <span>/</span> 物理源项与反馈</nav>
   <main class="document" id="main">
 
 <section id="physics" class="manual-chapter" aria-labelledby="physics-title">
@@ -70,7 +70,7 @@
 <li>杂质辐射是电子能量汇，按 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>e</mi></msub><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub><msub><mi>L</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>T</mi><mi>e</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">n_e\sum_i n_i L_i(T_e)</annotation></semantics></math> 组装；包含谱线、复合和轫致辐射的模型开启时，不重复加独立的轫致辐射 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∝</mo><msub><mi>Z</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub><msubsup><mi>n</mi><mi>e</mi><mn>2</mn></msubsup><msqrt><msub><mi>T</mi><mi>e</mi></msub></msqrt></mrow><annotation encoding="application/x-tex">\propto Z_{\mathrm{eff}}n_e^2\sqrt{T_e}</annotation></semantics></math>。可另计通量后端提供的湍流组分间能量交换。</li>
 <li>可选功率或边界反馈在已接受步之间更新；Sudo 是经验密度控制，不是额外演化方程。辅助功率反馈也不读取时变文件。</li>
 </ul>
-<p><strong>I/O。</strong> <code>[physics]</code> 开关物理源，<code>[[species]].aux_particle_source / aux_power_source</code> 给规定源，<code>[[source]]</code> 选择外部沉积后端，<code>[time_dependence]</code> 控制反馈。正的热源表示向该组分加热，诊断以分项和总量分别输出；活动壳功率积分排除固定边界节点。完整<a href="parameters.html">源参数和配置</a>。</p>
+<p><strong>I/O。</strong> <code>[physics]</code> 开关物理源，<code>[[species]].aux_particle_source / aux_power_source</code> 给规定源，<code>[[source]]</code> 选择外部沉积后端，<code>[time_dependence]</code> 控制反馈。正的热源表示向该组分加热，诊断以分项和总量分别输出；活动壳功率积分排除固定边界节点。查阅<a href="parameters.html#sources">源项输入参数</a>。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#physics">查阅本章对应的维护改动 →</a></p>
 </section>
