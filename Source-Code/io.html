@@ -57,24 +57,55 @@
 
 <section id="io" class="manual-chapter" aria-labelledby="io-title">
   <h1 id="io-title">IPO<a href="#io" class="headerlink" aria-label="本章链接">¶</a></h1>
-  <p>从 <code>.in</code> 主输入到通量与源项求值，再到接受态输出和重启，沿一次输运步核对数据如何传递。</p>
+  <p>一次输运计算从 <code>.in</code> 主文件开始。重启时，恢复剖面和复用通量对输出帧的要求不同。若需复用通量，请先<a href="#restart">核对诊断有效性</a>。</p>
   <div class="module-guide">
-<h2 id="overview">输入（Input）→ 计算（Process）→ 输出（Output）<a href="#overview" class="headerlink" aria-label="本段链接">¶</a></h2>
+<h2 id="overview">输入（Input）<a href="#overview" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>主文件采用 TOML 格式。相对路径通常以程序启动时的工作目录为基准。运行前按下列顺序核对设置。</p>
 <ol>
-<li><strong>输入</strong>：主文件是扩展名为 <code>.in</code> 的 TOML。设置网格、时间、组分与约束、平衡、通量和源模型。文件路径通常相对进程工作目录。不要把模型名、后端模板和径向数据文件当成同一类参数。</li>
-<li><strong>计算</strong>：初始化剖面与定值导入；每次试探在同一几何上求源和输运，组装离散残差，接受或回退。默认外部文件只选择一个径向切片；<code>frame</code> 是初始化选择，不是随模拟时钟推进的索引。</li>
-<li><strong>输出</strong>：<code>.out</code> 是终端日志；默认快照 <code>*.log.npy</code>（Python pickle，只从可信来源读）；<code>*.nc</code> 为可选 NetCDF4（默认关）；<code>*.bp/</code> 为 ADIOS2（默认开，可显式关闭写出）。接受步检查点频率由 <code>[log].n_write</code> 决定；各输出形态由同一输出 stem 派生而不会共用文件名。</li>
+  <li>在<a href="parameters.html#framework">框架设置</a>中指定网格、平衡、时间步和组分。检查组分约束，并核对初始剖面与平衡是否使用相同的径向坐标。</li>
+  <li>直接使用 VMEC 或 DESC 给出的尺寸与场强时，保留 <a href="parameters.html#rescale"><code>[rescale]</code></a> 的默认设置 <code>enabled = false</code>。此时整组缩放参数均不生效。</li>
+  <li>配置<a href="parameters.html#sources">源项</a>和<a href="parameters.html#fluxes">通量</a>。模型名选择计算方式，后端模板配置外部程序，径向数据文件提供特定剖面。</li>
+  <li>选择<a href="parameters.html#log">输出格式</a>与检查点频率。在安装环境中执行 <code>python -m t3d case.in</code>，也可在源码根目录执行 <code>t3d case.in -l case.out</code> 指定日志文件。</li>
 </ol>
-<div class="table-scroll" tabindex="0" aria-label="横向滚动参数表"><table><thead><tr><th scope="col">数据</th><th scope="col">所在网格与物理单位</th><th scope="col">输入／输出中的名字</th></tr></thead><tbody>
-<tr><td>组分密度、温度、压强</td><td>节点；10²⁰ m⁻³、keV、10²⁰ keV m⁻³</td><td><code>density</code>、<code>temperature</code>；输出 <code>n_*</code>、<code>T_*</code>、<code>p_*</code></td></tr>
-<tr><td>辅助粒子源、体热源</td><td>壳层节点；10²⁰ m⁻³ s⁻¹、MW/m³</td><td><code>aux_particle_source</code>、<code>aux_power_source</code>；<code>Sn_*</code>、<code>Sp_*</code> 输出是归一化本地值，乘对应 <code>Sn_ref_SI20</code>、<code>P_ref_MWm3</code> 转为物理单位</td></tr>
-<tr><td>穿面的粒子率、热功率</td><td>界面；10²⁰ s⁻¹、MW</td><td><code>particle_flux</code>、<code>heat_flux</code>；<code>Gam_SI20_*</code>、<code>Q_MW_*</code> 已有物理单位。不能用 <code>pflux_*</code>、<code>qflux_*</code>（gyro-Bohm）代替</td></tr>
-<tr><td>时间及有效性</td><td>时间帧；<code>t</code> 以 <code>t_ref</code> 归一化</td><td><code>t_step_idx</code>、<code>t_iter_idx</code>、<code>t_diagnostics_valid</code>；查已接受态时选 <code>t_iter_idx=0</code> 并核对有效标志</td></tr>
+<h2 id="process">计算（Process）<a href="#process" class="headerlink" aria-label="本段链接">¶</a></h2>
+<ol>
+  <li><strong>初始化剖面</strong>时，从解析分布或外部文件取得初态。导入快照时，<code>frame</code> 只选择一帧，模拟时钟推进时不会继续读下一帧。</li>
+  <li><strong>计算试探步</strong>时，在同一几何上求节点源项和界面通量，组装<a href="transport.html#numerics">离散输运方程</a>并检查收敛。</li>
+  <li><strong>接受时间步</strong>后，更新剖面和时间历史。若拒步，则恢复上一接受态，在重试次数允许时缩小步长重算。</li>
+</ol>
+<h2 id="output">输出（Output）<a href="#output" class="headerlink" aria-label="本段链接">¶</a></h2>
+<h3>文件与检查点</h3>
+<p><code>.out</code> 保存文本日志。<a href="parameters.html#log-f-save"><code>[log].f_save</code></a> 指定快照与诊断文件的公共文件名前缀，各种格式使用不同后缀。</p>
+<ul>
+  <li><strong>NumPy 快照</strong> <code>*.log.npy</code> 默认写出。文件含 Python pickle 对象，只读取可信来源的快照。</li>
+  <li><strong>NetCDF4</strong> <code>*.nc</code> 默认关闭。需要跨语言读取诊断时，设置 <code>output_netcdf = true</code>。</li>
+  <li><strong>ADIOS2</strong> <code>*.bp/</code> 默认开启，需要可用的 ADIOS2 环境。设置 <code>output_adios2 = false</code> 可关闭。</li>
+</ul>
+<p><a href="parameters.html#log-n-write"><code>[log].n_write</code></a> 规定每隔多少个接受步写一次检查点。停止时仍写末帧，文件中也可能包含 Newton 迭代记录。</p>
+<h3 id="units">数据位置、字段与单位</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="输入与输出数据对照表"><table>
+<thead><tr><th scope="col">物理量</th><th scope="col">位置与物理单位</th><th scope="col">输入字段</th><th scope="col">输出及换算</th></tr></thead>
+<tbody>
+<tr><td>密度、温度、压强</td><td>剖面节点<br>10²⁰ m⁻³、keV、10²⁰ keV m⁻³</td><td><code>density</code>、<code>temperature</code></td><td><code>n_*</code>、<code>T_*</code>、<code>p_*</code> 分别给出三个状态量。</td></tr>
+<tr><td>辅助粒子源</td><td>壳层节点<br>10²⁰ m⁻³ s⁻¹</td><td><code>aux_particle_source</code></td><td>将归一化的局部值 <code>Sn_*</code> 乘以 <code>Sn_ref_SI20</code>。</td></tr>
+<tr><td>体热源</td><td>壳层节点<br>MW/m³</td><td><code>aux_power_source</code></td><td>将归一化的局部值 <code>Sp_*</code> 乘以 <code>P_ref_MWm3</code>。</td></tr>
+<tr><td>穿面粒子率</td><td>通量面<br>10²⁰ s⁻¹</td><td><code>particle_flux</code></td><td><code>Gam_SI20_*</code> 已有物理单位。</td></tr>
+<tr><td>穿面热功率</td><td>通量面<br>MW</td><td><code>heat_flux</code></td><td><code>Q_MW_*</code> 已有物理单位。</td></tr>
+<tr><td>时间</td><td>时间帧<br>s</td><td><code>[time].use_SI</code> 指定输入时间的单位。</td><td>输出 <code>t</code> 为归一化时间，乘以 <code>t_ref</code> 得到秒。</td></tr>
 </tbody></table></div>
+<p><code>pflux_*</code> 和 <code>qflux_*</code> 以 gyro-Bohm 单位归一化。计算穿面粒子率和热功率时，应读取上表中的有量纲字段。未独立演化的通道可能显示为零，核对双极性时应查阅 <a href="parameters.html#flux-sfincs">SFINCS</a> 的原始粒子通量。</p>
 <h2 id="restart">导入与重启<a href="#restart" class="headerlink" aria-label="本段链接">¶</a></h2>
-<p>恢复剖面前先核对径向坐标和组分标签。若还要读回通量，需选择诊断有效的帧。达到终止时间或步数时，外部模型可能尚未对最终剖面求值，此时 <code>t_diagnostics_valid = 0</code>。应另选有效帧或对终态单独求值。</p>
-<p><strong>导入格式。</strong> ASCII <code>columns</code> 是空白分列文本（<code>#</code> 注释；<code>divide_by</code> 按列换单位）；节点初态插值、辅助源区间平均、通量面线性插值是不同操作。T3D <code>.nc/.npy/.bp</code> 用 <code>frame</code> 取一帧；旧源单位先还原再归一化，通量只读有量纲诊断。若从 T3D 快照恢复 Miller 几何，需保存同一径向网格的 Miller 几何对象的 <code>.npy</code>。TRANSP u-file 与 JETTO NetCDF 另可选时间切片用于剖面/源导入，不走通用通量表分支。运行期时变文件读取尚未实现。</p>
-<p>可从源码根目录执行 <code>t3d case.in -l case.out</code>，或在安装环境使用 <code>python -m t3d case.in</code>。启动前分别核对<a href="parameters.html#framework">框架设置</a>、<a href="parameters.html#sources">源项输入</a>和<a href="parameters.html#fluxes">通量输入</a>。</p>
+<h3>选择输出帧</h3>
+<ol>
+  <li><strong>恢复剖面</strong>时，先核对坐标和组分标签，再通过 <code>t_step_idx</code> 定位目标步，筛选 <code>t_iter_idx = 0</code> 的接受态记录。<a href="parameters.html#file-t3d-frame"><code>frame</code></a> 指记录索引，默认值 <code>-1</code> 指向末帧。</li>
+  <li><strong>复用通量</strong>时，还要检查同一帧的 <code>t_diagnostics_valid</code>。达到终止时间或步数时，外部模型可能尚未对最终剖面求值。若标志为 <code>0</code>，应另选有效帧，或对终态单独求值。</li>
+</ol>
+<h3>按数据来源导入</h3>
+<ul>
+  <li><a href="parameters.html#file-ascii">ASCII 表格</a>按空白字符分列，<code>#</code> 标记注释。用 <code>columns</code> 标识各列，<code>divide_by</code> 换算单位。初始剖面插值到节点，辅助源取壳层区间平均，通量线性插值到界面。</li>
+  <li><a href="parameters.html#file-t3d">T3D 快照</a>支持 <code>.nc</code>、<code>.npy</code>、<code>.bp</code>。导入源项时先恢复物理单位，再按新算例归一化。通量只读有量纲诊断。恢复 Miller 几何需要包含几何对象且径向网格相同的 <code>.npy</code>。</li>
+  <li><a href="parameters.html#file-transp">TRANSP u-file</a> 和 <a href="parameters.html#file-jetto">JETTO NetCDF</a> 可选择时间切片导入剖面或源项。两种格式均不用于导入通量。当前不支持在运行中按时间连续读取文件。</li>
+</ul>
   </div>
   <p class="related" id="changes"><a href="changes.html#io">查阅本章对应的维护改动 →</a></p>
 </section>

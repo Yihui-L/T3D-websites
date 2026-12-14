@@ -56,38 +56,78 @@
   <main class="document" id="main">
     <header class="hero">
       <h1 id="title">ReLU 电子与离子双温度输运</h1>
-      <p class="lead">给电子持续输入 200 kW，氢离子能通过碰撞分得多少功率？这个算例固定密度，同时推进电子和氢离子温度，两种组分各自用 ReLU 计算径向热输运。在 1 s 的终态，电子向氢离子传递了 93.4 kW，氢离子以相同的功率向外输运。</p>
+      <p class="lead">给电子持续输入 200 kW，氢离子能通过碰撞分得多少功率？在 1 s 时，电子通过碰撞向氢离子传递了 <strong>93.397 kW</strong>，约占外加功率的 46.7%。其余功率由电子直接向外输运。</p>
     </header>
     <nav class="doc-toc" aria-label="页内导航"><p class="toc-label">本页目录</p><ul>
       <li><a href="#setup">物理模型与计算设置</a></li><li><a href="#evolution">温度、热流与体源演化</a></li>
       <li><a href="#balance">功率收支与对照计算</a></li><li><a href="#data">数据与复现</a></li>
     </ul></nav>
 
+    <dl class="metrics" aria-label="主算例在 1 s 时的功率收支">
+      <div><dt>电子外加功率</dt><dd>200.000 kW</dd></div>
+      <div><dt>电子向外输运</dt><dd>106.603 kW</dd></div>
+      <div><dt>氢离子向外输运</dt><dd>93.397 kW</dd></div>
+    </dl>
+
     <section class="topic" id="setup">
       <h2>物理模型与计算设置</h2>
-      <p>采用 W7-X 尺度的 <code>basic</code> 解析几何，径向标签为归一化小半径 ρ = r/a。电子加热用规定的高斯体功率密度表示。计算覆盖从给定沉积到径向输运的过程，微波传播和吸收在本例范围之外。</p>
+      <p>固定密度，同时推进电子和氢离子温度。两种组分都用 ReLU 计算径向热输运，只有电子接受规定的高斯体热源。计算从能量沉积开始，微波传播和吸收在本例范围之外。</p>
+      <p>这里采用 W7-X 尺度的解析几何，无需导入平衡文件。原始输入用 <code>[rescale]</code> 指定小半径和磁场强度。新版默认关闭这一组设置，复现时需显式启用。</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="双温度算例设置"><table>
         <thead><tr><th scope="col">输入</th><th scope="col">设置与物理含义</th></tr></thead><tbody>
-        <tr><th scope="row">平衡与网格</th><td><code>geo_option = "basic"</code>，<code>flux_label = "rminor"</code>；a = 0.49442 m，B<sub>a</sub> = 2.60431 T，展弦比 11.0947。主算例有 9 个剖面节点和 8 个活动壳，固定剖面边界 ρ = 0.7，最后一个活动壳的外流面在 ρ = 0.658824。</td></tr>
-        <tr><th scope="row">组分与边界</th><td>电子和氢离子的密度剖面相同并固定，输入中心、边缘参数分别为 0.35、0.29（10²⁰ m⁻³）。两者以相同的温度剖面起步，中心、边缘输入分别为 1.0、0.8 keV。边缘温度固定为 0.8 keV，内部节点同时演化。</td></tr>
-        <tr><th scope="row">加热与闭合</th><td>只有电子接受外加功率。高斯沉积中心 ρ = 0、宽度 0.15，按活动壳体积归一到 0.2 MW。碰撞在两个组分之间交换能量。两支 ReLU 压强通量均取临界梯度 0.1、斜率 1.2，粒子支路斜率为零。</td></tr>
-        <tr><th scope="row">时间推进</th><td>终止时刻 1 s，初始试探步长 1 ms，上限 5 ms。主算例以一阶隐式格式接受首步，随后采用变步长 BDF2，共接受 205 步。</td></tr>
+        <tr><th scope="row">解析几何</th><td><code>geo_option = "basic"</code>，小半径 a = 0.49442 m，磁场 B<sub>a</sub> = 2.60431 T，展弦比 11.0947。</td></tr>
+        <tr><th scope="row">径向网格</th><td><code>flux_label = "rminor"</code>，ρ = r/a。主算例有 9 个剖面节点和 8 个活动壳。固定边界在 ρ = 0.7，最外活动面在 ρ = 0.658824。</td></tr>
+        <tr><th scope="row">密度</th><td>两种组分的密度剖面相同且固定。中心、边缘输入值依次为 0.35、0.29（10²⁰ m⁻³）。</td></tr>
+        <tr><th scope="row">温度</th><td>电子和氢离子从相同的温度剖面起步，中心、边缘输入值依次为 1.0、0.8 keV。边缘温度固定为 0.8 keV，内部节点同时演化。</td></tr>
+        <tr><th scope="row">加热与交换</th><td>高斯沉积中心在 ρ = 0，宽度为 0.15。按活动壳体积将总加热功率归一到 0.2 MW。电子与氢离子通过碰撞交换能量。</td></tr>
+        <tr><th scope="row">通量闭合</th><td>电子和氢离子的 ReLU 压强通量均取临界梯度 0.1、斜率 1.2。粒子通量斜率为零。</td></tr>
+        <tr><th scope="row">时间推进</th><td>初始试探步长 1 ms，上限 5 ms。首个接受步用一阶隐式格式，随后用变步长 BDF2。主算例共接受 205 步，推进至 1 s。</td></tr>
         </tbody></table></div>
     </section>
 
     <section class="topic" id="evolution">
       <h2>温度、热流与体源演化</h2>
-      <p>最内侧节点位于 ρ = 0.04118。两个组分从 0.99931 keV 起步，初始碰撞交换为零。到 38.5 ms，电子温度为 1.05480 keV，氢离子为 0.97098 keV。直接加热使电子温度升高，随后电子既向外传热，也通过碰撞把能量传给氢离子。</p>
+      <p>下表跟踪最内侧节点（ρ = 0.04118）。电子先受热，随后一部分能量向外输运，另一部分通过碰撞传给氢离子。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="主算例最内侧节点的温度演化">
+        <table class="numbers">
+          <thead><tr><th scope="col">时刻</th><th scope="col">电子温度（keV）</th><th scope="col">氢离子温度（keV）</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">初始</th><td>0.99931</td><td>0.99931</td></tr>
+            <tr><th scope="row">38.5 ms</th><td>1.05480</td><td>0.97098</td></tr>
+            <tr><th scope="row">1 s</th><td>1.03648</td><td>0.95321</td></tr>
+          </tbody>
+        </table>
+      </div>
       <figure>
       <figcaption>按组分比较相同时间层。穿面热功率 Q 的单位为 MW，体热源的单位为 MW/m³，温度的单位为 keV。<a href="figures/ecrh_profiles_by_species.pdf" download>下载矢量 PDF</a></figcaption>
 <a href="figures/ecrh_profiles_by_species.png"><img src="figures/ecrh_profiles_by_species.png" alt="两个组分在多个接受时刻的径向热功率、体热源和温度剖面" loading="lazy"></a>
     </figure>
-      <p>到 1 s，最内侧电子和氢离子温度分别为 1.03648 和 0.95321 keV。初始剖面本身已产生向外的离子热流，因此离子在持续获得碰撞加热时，最内侧节点的终温仍低于初温。关闭碰撞的对照组终温进一步降至 0.85448 keV。</p>
+      <h3>氢离子获得碰撞加热，为什么仍比初始时冷？</h3>
+      <ul>
+        <li><strong>初始时</strong>两组分温度相同，碰撞交换为零。离子温度梯度已经驱动热量向外流出。</li>
+        <li><strong>到 1 s 时</strong>，碰撞加热使最内侧氢离子温度保持在 0.95321 keV。若关闭碰撞，该处终温降至 0.85448 keV。</li>
+      </ul>
     </section>
 
     <section class="topic" id="balance">
       <h2>功率收支与对照计算</h2>
-      <p>对每个组分 s，在活动壳上积分能量方程得到 <strong>D<sub>t</sub>W<sub>s</sub> = P<sub>aux,s</sub> + P<sub>coll,s</sub> − Q<sub>out,s</sub></strong>。这里 D<sub>t</sub> 使用到达本时间层的离散格式，Q<sub>out,s</sub> 是最外活动壳的向外热功率。碰撞项在两个组分间等量反向，相加后只剩外加功率和边界热损失。</p>
+      <h3>组分能量方程</h3>
+      <p>对组分 s 的能量方程在活动壳上积分，得到离散功率平衡。</p>
+      <div class="formula" role="region" aria-label="组分功率平衡方程" tabindex="0">
+        <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow>
+          <msub><mi>D</mi><mi>t</mi></msub><msub><mi>W</mi><mi>s</mi></msub><mo>=</mo>
+          <msub><mi>P</mi><mrow><mi mathvariant="normal">aux</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>+</mo>
+          <msub><mi>P</mi><mrow><mi mathvariant="normal">coll</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>−</mo>
+          <msub><mi>Q</mi><mrow><mi mathvariant="normal">out</mi><mo>,</mo><mi>s</mi></mrow></msub>
+        </mrow><annotation encoding="application/x-tex">D_t W_s=P_{\mathrm{aux},s}+P_{\mathrm{coll},s}-Q_{\mathrm{out},s}</annotation></semantics></math>
+      </div>
+      <ul>
+        <li><strong>D<sub>t</sub>W<sub>s</sub></strong> 为热储能变化率，采用推进至该时间层的离散格式。</li>
+        <li><strong>P<sub>aux,s</sub></strong> 为外加功率，本例只加热电子。</li>
+        <li><strong>P<sub>coll,s</sub></strong> 为碰撞交换功率。电子失去的功率等于氢离子获得的功率，两式相加时该项抵消。</li>
+        <li><strong>Q<sub>out,s</sub></strong> 为通过最外活动面的热功率，以向外为正。</li>
+      </ul>
+      <h3>终态功率分配</h3>
       <div class="table-wrap" tabindex="0" role="region" aria-label="三个算例的终态"><table><thead><tr>
         <th scope="col">1 s 终态</th><th scope="col">主算例</th><th scope="col">关闭碰撞</th><th scope="col">加密网格与时间步</th>
       </tr></thead><tbody>
@@ -97,25 +137,59 @@
         <tr><th scope="row">氢离子外流（kW）</th><td>93.397</td><td>&lt; 0.001</td><td>93.480</td></tr>
       </tbody></table></div>
       <figure>
-      <figcaption>右下图给出加热、总外流、总储能变化率和碰撞交换；下中图将氢离子最内侧节点与关闭碰撞的对照组比较。<a href="figures/ecrh_two_temperature.pdf" download>下载矢量 PDF</a></figcaption>
+      <figcaption>下排中图比较有、无碰撞时最内侧氢离子的温度。右下图给出加热、总外流、总储能变化率和碰撞交换。<a href="figures/ecrh_two_temperature.pdf" download>下载矢量 PDF</a></figcaption>
 <a href="figures/ecrh_two_temperature.png"><img src="figures/ecrh_two_temperature.png" alt="电子及氢离子的温度剖面、热功率、局部体热源、最内侧温度和总功率随时间的变化" loading="lazy"></a>
     </figure>
-      <p>主算例最后 0.2 s 的总储能变化率绝对值始终低于 1.7 × 10⁻⁵ W；整个接受步序列上，总功率方程的最大绝对残差为 2.21 × 10⁻⁸ W。前者描述该离散算例接近稳态的程度，后者检验离散方程的守恒。</p>
-      <p>加密计算同时将节点数改为 17、最大步长减半为 2.5 ms。在共同位置 ρ = 0.1 对终温做线性插值，主算例与加密算例的电子温度分别为 1.01832、1.01957 keV，氢离子温度分别为 0.94423、0.94434 keV。这一组对照给出联合加密的敏感性；分别测量空间阶数和时间阶数还需要独立的加密序列。</p>
+      <h3>稳态、守恒与分辨率</h3>
+      <ul>
+        <li><strong>稳态程度</strong>　主算例最后 0.2 s 内，总储能变化率的绝对值始终低于 1.7 × 10⁻⁵ W。</li>
+        <li><strong>离散守恒</strong>　主算例全部接受步中，总功率方程的最大绝对残差为 2.21 × 10⁻⁸ W。</li>
+        <li><strong>联合加密</strong>　将节点数从 9 增至 17，最大步长从 5 ms 减至 2.5 ms。空间和时间离散阶数还需分别加密才能确定。</li>
+      </ul>
+      <p>两套网格的最内侧节点位置不同。将终温线性插值到共同位置 ρ = 0.1 后，可直接比较加密前后的差异。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="共同位置的终态温度对比">
+        <table class="numbers">
+          <thead><tr><th scope="col">ρ = 0.1，t = 1 s</th><th scope="col">主算例</th><th scope="col">联合加密</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">电子温度（keV）</th><td>1.01832</td><td>1.01957</td></tr>
+            <tr><th scope="row">氢离子温度（keV）</th><td>0.94423</td><td>0.94434</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="topic" id="data">
       <h2>数据与复现</h2>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="算例输入与输出下载"><table><thead><tr><th scope="col">运行</th><th scope="col">T3D 输入</th><th scope="col">接受态物理量</th></tr></thead><tbody>
-        <tr><th scope="row">主算例</th><td><a href="ecrh_two_temperature.in" download>双温度输入</a></td><td><a href="data/main-accepted.nc" download>206 个状态 · NetCDF</a></td></tr>
-        <tr><th scope="row">关闭碰撞</th><td><a href="no-collisions.in" download>关闭碰撞输入</a></td><td><a href="data/no-collisions-accepted.nc" download>207 个状态 · NetCDF</a></td></tr>
-        <tr><th scope="row">网格与步长同时加密</th><td><a href="refined.in" download>加密输入</a></td><td><a href="data/refined-accepted.nc" download>414 个状态 · NetCDF</a></td></tr>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="算例输入与输出下载"><table><thead><tr><th scope="col">运行</th><th scope="col">新版输入</th><th scope="col">原始输入</th><th scope="col">接受态物理量</th></tr></thead><tbody>
+        <tr><th scope="row">主算例</th><td><a href="current/ecrh_two_temperature.in" download>新版 .in</a></td><td><a href="ecrh_two_temperature.in" download>双温度输入</a></td><td><a href="data/main-accepted.nc" download>206 个状态 · NetCDF</a></td></tr>
+        <tr><th scope="row">关闭碰撞</th><td><a href="current/no-collisions.in" download>新版 .in</a></td><td><a href="no-collisions.in" download>关闭碰撞输入</a></td><td><a href="data/no-collisions-accepted.nc" download>207 个状态 · NetCDF</a></td></tr>
+        <tr><th scope="row">网格与步长同时加密</th><td><a href="current/refined.in" download>新版 .in</a></td><td><a href="refined.in" download>加密输入</a></td><td><a href="data/refined-accepted.nc" download>414 个状态 · NetCDF</a></td></tr>
       </tbody></table></div>
-      <p><a href="data/power_history.csv" download>三组运行的功率时序 CSV</a> 给出物理时间、最内侧温度、辅助与碰撞功率、边界外流和储能变化率。<a href="data/summary.json" download>数值摘要 JSON</a> 包含全程最大残差、终态和网格对照。</p>
-      <p>NetCDF 文件包含初值和每个接受步的末态。<code>T_e</code>、<code>T_H</code> 及 <code>S_aux_*</code>、<code>S_coll_*</code>、<code>S_tot_*</code> 在节点 <code>rho</code> 上，<code>Q_MW_*</code> 在界面 <code>rho_face</code> 上。<code>shell_volume_m3</code> 是按外流面排列的活动壳体积。<code>P_*_e</code> 和 <code>P_*_H</code> 为积分功率（MW），<code>W_MJ_*</code> 为热储能（MJ）。</p>
-      <p>在已安装 T3D-lyh 的环境中，将主输入放入空目录后运行：</p>
-      <pre><code>t3d ecrh_two_temperature.in -l ecrh_two_temperature.out</code></pre>
-      <p>这份输入自行定义解析几何与电子沉积。两个对照可在各自的空目录中换用相应输入。比较原生输出时选择 <code>t_iter_idx == 0</code>、<code>t_diagnostics_valid == 1</code> 的记录，同一 <code>t_step_idx</code> 保留最后一条，并用 <code>t_ref</code> 将时间换算为秒。网页提供的 NetCDF 已完成此筛选，适合分析剖面与功率。</p>
+      <ul class="downloads">
+        <li><a href="data/power_history.csv" download>三组运行的功率时序 CSV</a>　物理时间、最内侧温度、辅助与碰撞功率、边界外流和储能变化率。</li>
+        <li><a href="data/summary.json" download>数值摘要 JSON</a>　全程最大残差、终态和网格对照。</li>
+      </ul>
+      <h3>变量与网格位置</h3>
+      <p>每个 NetCDF 文件包含初值和各接受步的末态。下列变量中的 <code>*</code> 表示电子 <code>e</code> 或氢离子 <code>H</code>。</p>
+      <ul>
+        <li><strong>剖面节点 <code>rho</code></strong>　温度 <code>T_*</code>（keV），辅助、碰撞和总体热源 <code>S_aux_*</code>、<code>S_coll_*</code>、<code>S_tot_*</code>（MW/m³）。</li>
+        <li><strong>通量面 <code>rho_face</code></strong>　穿面热功率 <code>Q_MW_*</code>（MW），向外为正。</li>
+        <li><strong>活动壳体积</strong>　<code>shell_volume_m3</code>（m³）按各壳的外流面排列。</li>
+        <li><strong>活动域积分</strong>　加热功率 <code>P_aux_*</code>、<code>P_coll_*</code>、<code>P_tot_*</code>（MW），热储能 <code>W_MJ_*</code>（MJ）。</li>
+      </ul>
+      <h3>复现步骤</h3>
+      <ul>
+        <li><strong>原始版本</strong>　三组结果均由 T3D-lyh 修订 <code>d5ac1fe</code> 计算。用该版本复现时，可直接使用表中的原始输入。</li>
+        <li><strong>新版</strong>　<code>[rescale]</code> 默认关闭。表中的新版输入已添加 <code>enabled = true</code>，使解析几何的 <code>a_minor</code> 和 <code>Ba</code> 生效。</li>
+      </ul>
+      <ol>
+        <li>安装所选版本，将各组输入分别放在独立的运行目录。</li>
+        <li>在主算例目录执行下列命令。两个对照组分别换用表中对应的输入文件。
+          <pre><code>t3d ecrh_two_temperature.in -l ecrh_two_temperature.out</code></pre>
+        </li>
+        <li>从原生 NetCDF 选出 <code>t_iter_idx == 0</code> 的记录。每个 <code>t_step_idx</code> 保留最后一条，确认 <code>t_diagnostics_valid == 1</code>。</li>
+        <li>用 <code>t_ref</code> 将时间换算为秒，再比较剖面与功率。本站提供的接受态 NetCDF 已完成这些处理。</li>
+      </ol>
     </section>
   </main>
   <nav class="reading-order" aria-label="阅读顺序"><a rel="prev" href="../W7X-ReLU-lyh/">上一页 · W7-X ReLU 离子热输运</a></nav>

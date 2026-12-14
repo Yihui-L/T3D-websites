@@ -2,7 +2,7 @@
 
 TRINITY3D · 一维径向输运
 
-原版 T3D 对应上游 v0.1.0 提交 `74a06df`。本仓库的 `Source-Code/T3D-lyh/` 保存维护版源码。本页按模块说明物理模型、方程、I/O 和相对原版的累计修改。[原版源码](https://bitbucket.org/gyrokinetics/t3d) · [T3D-lyh 源码](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh)
+原版 T3D 对应上游 v0.1.0 提交 `74a06df`。本仓库的 `Source-Code/T3D-lyh/` 保存维护版 `42eed17` 的源码。本页按模块说明物理模型、方程、I/O 和相对原版的累计修改。[原版源码](https://bitbucket.org/gyrokinetics/t3d) · [T3D-lyh 源码](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh)
 
 维护此页时，将同一功能或影响范围的修改并入已有条目，独立主题另列一项。条目随源码更新，说明当前行为、适用范围及相关验证。
 
@@ -64,10 +64,14 @@ TRINITY3D · 一维径向输运
 
 仿星器采用 `torflux`，即 ρ=√s、s=Φₜ/Φₜ,LCFS；有 dV/dρ=2ρ·dV/ds。若 A 是磁面面积，几何关系为 A=V′⟨|∇ρ|⟩；只在得到正确磁面投影或面积平均后，才可把热流密度换成穿面功率。代码保存 A/a²、a⟨|∇ρ|⟩ 等无量纲度量，活动壳近似体积是 a³Δρ·(A/a²)/(a⟨|∇ρ|⟩)。`rho_edge` 是指定的剖面边界，不必是 LCFS。
 
-**I/O。** `[geometry]`/`[rescale]` 选择平衡和尺寸：`vmec` 读 `wout*.nc`（半网格 Nyquist (0,0) 雅可比提供体积导数；本版拒绝不支持的非对称文件）；`desc` 读原生平衡文件（可按后端需要导出 VMEC）；`geqdsk` 在 `rminor` 网格上由唯一兼容的 GX 或 GS2-QL 提供几何；`miller` 用兼容导入取得参数；`basic` 是解析简化几何。输出含节点/面面积、径向度量和逐帧几何记录。默认固定几何；在线 DESC 更新仅支持保持演化壳体积与参考小半径的收敛候选，不含移动磁面、压缩功或自举电流闭合。不同文件与后端的条件见[参数表](PARAMETERS.md)。
+- `[geometry]` 选择平衡。VMEC 读仿星器对称的 `wout*.nc`，DESC 读原生平衡或 VMEC 格式文件。SFINCS 需要 VMEC 格式的初始平衡。
+- GEQDSK 在 `rminor` 网格上由唯一兼容的 GX 或 GS2-QL 提供几何。Miller 用兼容导入取得参数。basic 使用解析几何。
+- 默认固定平衡，输出节点与通量面的面积、径向度量及各帧的几何记录。在线 DESC 更新只接受保持活动壳体积和参考小半径的收敛候选。当前方程不包含磁面移动、压缩功和自举电流闭合。
+- 默认关闭 `[rescale]`，保留 VMEC 和 DESC 原生尺寸及磁场。旧算例需使用覆盖值时，显式设置 `enabled = true`。详见[尺寸与磁场](PARAMETERS.md#rescale)。
 
 ### 相对上游的改动
 
+- **缩放总开关**　在几何初始化入口统一处理 `[rescale].enabled`，缺省关闭。`L_mult` 仅为长度倍率。 [源码](T3D-lyh/t3d/Geometry.py) · [测试](T3D-lyh/tests/unit/test_geometry_balance_interfaces.py)
 - **VMEC 体积导数：** 从半网格 Nyquist (0,0) 雅可比系数取 dV/ds，再按 ρ=√s 计算 dV/dρ；径向节点和输运面共用一致的面积／体积度量。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/geometry_models/VMEC.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_vmec_source_balance.py)
 - **磁面面积：** 周期角度采样不重复积分接缝；遇到不支持的非对称 wout 明确报错，不静默忽略非对称项。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/geometry_models/VMEC.py)
 - **基本几何与重标度：** 圆形基本几何的 A/a² 和 a|∇ρ| 使用一致无量纲定义，修正磁场默认与 VMEC LCFS 回退；径向线平均不再带长度单位，非法度量明确报错。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/Geometry.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_driver_transactions.py)
@@ -126,7 +130,7 @@ TRINITY3D · 一维径向输运
 - **Rechester–Rosenbluth：** 在输运面使用同位置的参考归一化，补齐固定压强梯度下的密度扰动响应，不改原三次依赖。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/RR.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_numerics_round3.py)
 - **GX 闭合：** ReLU 代理保留有符号的湍流能量交换 H 及梯度；先用完整物种集构造受约束梯度扰动，再筛选动力学组分。修复逐半径／角度的 GEQDSK 读取，并检查单样本与非有限输出。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/GX.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_backend_state_and_diagnostics.py)
 - **GS2-QL：** 修复 GEQDSK 初始化和逐面读取；修正纯静电、零流剪切极限、单 k_y 取样以及有符号的组分权重。准线性模型见 Giacomin 等（2025）。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/GS2_QL.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_gs2_ql_geometry_and_metric.py)
-- **SFINCS：** 平衡文件拷贝完成后才启动求解；控制 MPI 秩与线程预算，检查 HDF5 完成标志、非线性收敛、形状及有限值，不把半写或失败输出当作有效通量。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/SFINCS.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_backend_state_and_diagnostics.py)
+- **SFINCS 接口与双极性**　平衡须含实际尺寸和场强。按正确顺序生成输入，控制并行预算。核对每次电场试算的线性收敛记录、HDF5 状态、实际剖面和净电荷通量，再统一提交基础和扰动结果。 [源码](T3D-lyh/t3d/flux_models/SFINCS.py) · [测试](T3D-lyh/tests/unit/test_sfincs_ambipolar.py)
 - **GS2／NEO／KNOSOS 作业：** 用有界 CPU 调度和退出状态代替背景 shell 猜测；NEO 的输入解析器成功后才求解，KNOSOS 的径向输出必须齐全。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/_external.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_external_transport_jobs.py)
 - **GX GPU 与 MPI 调度：** 本机按设备分组、每个任务按 GPU 数申请 MPI 秩；修正 Polaris 三卡分配，支持 Slurm／自定义启动器限流和可选的无进展报错。调度测试未用真实 GPU 或 Slurm。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/GX.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_external_transport_jobs.py)
 - **拒步、缓存与失败清理：** 每次运行使用独立目录，步／迭代／拒步重试有独立标识；检查子进程退出和全部预期输出，终止仍在运行的兄弟作业。GX 仅把已成功并与同一几何匹配的检查点作热启动，不复用旧通量。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/trinity_lib.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_external_transport_jobs.py)

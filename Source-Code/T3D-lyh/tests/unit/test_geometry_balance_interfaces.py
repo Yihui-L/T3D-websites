@@ -16,9 +16,41 @@ from tests.unit.test_discrete_jacobian import fixture
 
 
 class TestGeometryAndBalance(unittest.TestCase):
+    def test_rescale_is_opt_in_for_all_geometry_inputs(self):
+        grid = Grid({"grid": {"N_radial": 5, "flux_label": "torflux"}})
+        wout = Path(__file__).resolve().parents[1] / "data" / "wout_w7x.nc"
+        scales = dict(L_mult=1., L_def="minor", a_minor=.9, R_major=7.,
+                      B_mult=2., B_def="LCFS", Ba=3., vmecB0=8., volavgB=6.)
+        desc = SimpleNamespace(aminor=.5, Rmajor=5., B_ref=2., B0=2., iota23=.7,
+                               rho=np.linspace(0., 1., 5), area=np.ones(5),
+                               dVdrho=np.ones(5), out_vmec=None)
+        with patch("t3d.Geometry.DescHandler", return_value=desc):
+            for option in ("basic", "vmec", "desc"):
+                cfg = {"geometry": {"geo_option": option, "geo_file": str(wout), "AspectRatio": 4}}
+                native = Geometry(cfg, grid)
+                for params in (scales, dict(scales, enabled=False, L_mult=3.)):
+                    with self.subTest(option=option, params=params):
+                        disabled = Geometry(dict(cfg, rescale=params), grid)
+                        self.assertFalse(disabled.rescale_enabled)
+                        self.assertEqual(disabled.a_minor, native.a_minor)
+                        self.assertEqual(disabled.Btor, native.Btor)
+                        self.assertEqual(disabled.B0, native.B0)
+                        np.testing.assert_array_equal(disabled.G_fac.profile, native.G_fac.profile)
+                enabled = Geometry(dict(cfg, rescale=dict(scales, enabled=True)), grid)
+                self.assertTrue(enabled.rescale_enabled)
+                self.assertAlmostEqual(enabled.a_minor, .9)
+                self.assertAlmostEqual(enabled.Btor, 6.)
+        self.assertNotIn("enabled", scales)
+
+    def test_rescale_enabled_requires_a_boolean(self):
+        grid = Grid({"grid": {"N_radial": 5}})
+        for value in ("false", 0, 1):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "boolean"):
+                Geometry({"rescale": {"enabled": value}}, grid)
+
     def test_basic_geometry_dimensional_and_default_field(self):
         cfg = {"grid": {"N_radial": 5, "rho_edge": 1, "flux_label": "rminor"},
-               "geometry":{"AspectRatio":4}, "rescale":{"L_def":"minor","a_minor":2,"B_mult":3}}
+               "geometry":{"AspectRatio":4}, "rescale":{"enabled":True,"L_def":"minor","a_minor":2,"B_mult":3}}
         grid = Grid(cfg)
         g=Geometry(cfg,grid)
         np.testing.assert_allclose(g.grho.profile,1)
@@ -26,7 +58,7 @@ class TestGeometryAndBalance(unittest.TestCase):
         self.assertEqual(g.Btor,3.)
         self.assertAlmostEqual(g.volume_integrate(GridProfile(1,grid),active=True),
                                g.volume*grid.midpoints[-1]**2)
-        cfg["rescale"]={"L_def":"minor"}
+        cfg["rescale"]={"enabled":True,"L_def":"minor"}
         self.assertEqual(Geometry(cfg,grid).a_minor,1.)
         cfg["rescale"]={}
         self.assertEqual(Geometry(cfg,grid).R_major,4.)

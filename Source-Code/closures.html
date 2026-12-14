@@ -58,24 +58,52 @@
 <section id="closures" class="manual-chapter" aria-labelledby="closures-title">
   <h1 id="closures-title">通量模型与并行调度<a href="#closures" class="headerlink" aria-label="本章链接">¶</a></h1>
   <div class="module-guide">
-<h2 id="overview">通量闭合、单位与后端<a href="#overview" class="headerlink" aria-label="本段链接">¶</a></h2>
-<p>令各逆标长为：</p>
+<h2 id="overview">梯度如何驱动通量<a href="#overview" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>粒子和热输运分别取决于密度和温度的径向变化。对密度 <var>n</var>、压强 <var>p</var> 和温度 <var>T</var>，定义三个逆标长。</p>
 <div class="formula" role="region" aria-label="粒子、压强和温度逆标长" tabindex="0">
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>κ</mi><mi>n</mi></msub><mo>=</mo><mo>−</mo><msub><mi mathvariant="normal">∂</mi><mi>ρ</mi></msub><mi>ln</mi><mo>⁡</mo><mi>n</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>κ</mi><mi>p</mi></msub><mo>=</mo><mo>−</mo><msub><mi mathvariant="normal">∂</mi><mi>ρ</mi></msub><mi>ln</mi><mo>⁡</mo><mi>p</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>κ</mi><mi>T</mi></msub><mo>=</mo><msub><mi>κ</mi><mi>p</mi></msub><mo>−</mo><msub><mi>κ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\kappa_n=-\partial_\rho\ln n,\qquad \kappa_p=-\partial_\rho\ln p,\qquad \kappa_T=\kappa_p-\kappa_n</annotation></semantics></math>
 </div>
-<p>关闭噪声、暂不计经验背景项时，ReLU 模型输出的归一化热通量和粒子通量分别是：</p>
+<h3>ReLU 的热通量与粒子通量</h3>
+<p>关闭噪声并暂略经验背景项后，两个支路的归一化通量为</p>
 <div class="formula" role="region" aria-label="ReLU 热支路及粒子支路" tabindex="0">
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>q</mi><mo stretchy="true">^</mo></mover><mo>=</mo><mi>m</mi><mi mathvariant="normal">sgn</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>κ</mi><mi>T</mi></msub><mo stretchy="false">)</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo stretchy="false">∣</mo><msub><mi>κ</mi><mi>T</mi></msub><mo stretchy="false">∣</mo><mo>−</mo><msub><mi>κ</mi><mi>c</mi></msub><mo separator="true">,</mo><mn>0</mn><msup><mo stretchy="false">)</mo><mi>b</mi></msup></mrow><annotation encoding="application/x-tex">\widehat q=m\operatorname{sgn}(\kappa_T)\max(\lvert\kappa_T\rvert-\kappa_c,0)^b</annotation></semantics></math>
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Γ</mi><mo stretchy="true">^</mo></mover><mo>=</mo><mi mathvariant="normal">sgn</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>−</mo><msub><mi>κ</mi><mi>c</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">∣</mo><mi>m</mi><mo stretchy="false">(</mo><msub><mi>κ</mi><mi>n</mi></msub><mo>−</mo><msub><mi>κ</mi><mi>c</mi></msub><mo stretchy="false">)</mo><msup><mo stretchy="false">∣</mo><mi>b</mi></msup></mrow><annotation encoding="application/x-tex">\widehat\Gamma=\operatorname{sgn}(\kappa_n-\kappa_c)\lvert m(\kappa_n-\kappa_c)\rvert^b</annotation></semantics></math>
 </div>
-<p>各支路分别设定斜率和临界梯度，<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">\kappa_c</annotation></semantics></math> 可随 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math> 线性变化。只有热支路有阈下关断；模型还可给粒子、热支路分别加上 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">o</mi></mrow></msub><mi>n</mi><msub><mi>κ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">D_{\mathrm{neo}}n\kappa_n</annotation></semantics></math> 和 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">o</mi></mrow></msub><mi>p</mi><msub><mi>κ</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">D_{\mathrm{neo}}p\kappa_p</annotation></semantics></math>。这是归一化闭合，不是直接输入 SI 扩散系数，也不区分 ITG/TEM 等湍流模态。换成穿面粒子率和热功率时还需乘面几何及参考组分的局部 gyro-Bohm 因子。</p>
 <ul>
-<li><strong>内置计算：</strong> ReLU 是参数化闭合；Chang–Hinton 是解析新经典近似，需适用几何；RR 是仅补到电子热流的 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>κ</mi><mi>T</mi><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">\kappa_T^3</annotation></semantics></math> 型模型；PowerBalance 由累计源反推平衡通量，独占使用，不是预测模型。</li>
-<li><strong>外部计算：</strong> GX 与 GS2-QL 提供湍流/准线性输运；SFINCS、KNOSOS 与 NEO 提供新经典输运。T3D 给出各面当前态及梯度，按后端需要提交扰动计算；后端的局部响应进入隐式迭代。模板和可执行程序不是外部通量表；并行与缓存只改变调度方式，不应改变方程。</li>
-<li><strong>文件给定：</strong> <code>model = &quot;Import&quot;</code> 读静态穿面 Γ（10²⁰ s⁻¹）或 Q（MW），用有符号线性插值到活动通量面，不外推；保持维度值，不给 Jacobian 增添虚假剖面导数。允许与非重复的在线分量相加，不应在回放总量后又叠加已含的模型。</li>
+  <li><strong>阈值</strong>　各支路独立指定斜率 <var>m</var>、指数 <var>b</var> 和临界梯度 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">\kappa_c</annotation></semantics></math>。临界梯度可随 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math> 线性变化。只有热支路在阈值以下关断。</li>
+  <li><strong>背景项</strong>　粒子支路可加 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">o</mi></mrow></msub><mi>n</mi><msub><mi>κ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">D_{\mathrm{neo}}n\kappa_n</annotation></semantics></math>，热支路可加 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">o</mi></mrow></msub><mi>p</mi><msub><mi>κ</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">D_{\mathrm{neo}}p\kappa_p</annotation></semantics></math>。这些参数在归一化方程中使用。</li>
+  <li><strong>物理单位</strong>　计算穿面粒子率和热功率时，还需乘以几何因子及参考组分的局部 gyro-Bohm 因子。ReLU 本身不区分 ITG 和 TEM 等湍流模态。</li>
 </ul>
-<p>固定平衡只固定几何。隐式求解中，剖面和梯度随迭代更新，需要时会重新计算基态通量和梯度扰动响应。SFINCS 的 W7-X 单面运行与 GACODE NEO 的 Miller 轴对称运行各自检验了对应接口；两者的适用几何和验证范围不同。</p>
-<p><strong>I/O。</strong> <code>[[model]]</code> 可重复声明兼容的加性闭合，用唯一标签区分输出；特定后端依赖其输入模板、所需平衡和运行环境。末帧不同步的外部诊断不标为有效。计算能力与实跑验证是两件事；见<a href="parameters.html#fluxes">通量输入参数</a>和<a href="#changes">逐项改动</a>。</p>
+<h2 id="models">选择通量来源<a href="#models" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>用 <code>[[model]]</code> 声明通量来源。可叠加的模型分别设置唯一的 <code>label</code>，以便核对各自对总通量的贡献。</p>
+<h3>内置模型</h3>
+<ul>
+  <li><strong>ReLU</strong> 用临界梯度描述径向输运。<strong>Chang–Hinton</strong> 在适用几何下给出解析新经典近似。</li>
+  <li><strong>RR</strong> 仅对电子热通量加入 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>κ</mi><mi>T</mi><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">\kappa_T^3</annotation></semantics></math> 型贡献。</li>
+  <li><strong>PowerBalance</strong> 从累计源项反推平衡通量，须单独使用。它不能独立预测剖面对梯度的响应。</li>
+</ul>
+<h3>外部求解器</h3>
+<p>GX 与 GS2-QL 提供湍流或准线性输运，SFINCS、KNOSOS 与 GACODE NEO 提供新经典输运。T3D 按磁面传入当前剖面和梯度，按需调用扰动计算，将局部响应交给隐式求解器。GACODE NEO 的接口验证采用轴对称 Miller 几何。各程序的几何要求见<a href="parameters.html#fluxes">通量参数索引</a>。</p>
+<h3>文件给定通量</h3>
+<p><code>model = "Import"</code> 直接读取静态穿面粒子率 Γ（10²⁰ s⁻¹）或功率 Q（MW）。程序保留符号和物理量纲，在数据覆盖范围内线性插值到活动面，不作外推。给定通量对剖面的导数为零。若文件已包含总通量，就不能再次叠加相同的在线分量。</p>
+<h2 id="sfincs">SFINCS 的输入、求解与回读<a href="#sfincs" class="headerlink" aria-label="本段链接">¶</a></h2>
+<p>固定平衡只固定磁面几何。剖面和梯度在输运迭代中更新，因此双极电场和新经典通量也可能改变。</p>
+<ol>
+  <li><strong>准备输入</strong>　使用未经缩放的 VMEC 格式平衡。每个通量面以 <code>rN = ρ = √s</code> 指定位置，写入密度、温度及对 ρ 的导数。SFINCS 负责内部坐标换算，无需再除以 2ρ。</li>
+  <li><strong>逐面求解</strong>　T3D 为基础剖面和每个独立梯度扰动分别生成 <code>input.namelist</code>。SFINCS 用 Brent 方法求双极电场。并发任务数由 CPU 总预算、每个任务的 MPI 进程数与每进程线程数共同决定。</li>
+  <li><strong>核对结果</strong>　检查 <code>output.out</code> 中每个试探电场的线性求解状态，并核对 <code>sfincsOutput.h5</code> 中的磁面、物种、剖面、梯度和归一化。所有基础及扰动计算都通过后，才累加通量与导数。</li>
+</ol>
+<h3>双极性检验</h3>
+<p>以原始粒子通量 <code>particleFlux_vm_rN</code> 的最后一列计算净电荷通量。以下各量均采用 SFINCS 无量纲单位。</p>
+<div class="formula" role="region" aria-label="电荷通量残差上限" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo>|</mo><munder><mo>∑</mo><mi>a</mi></munder><msub><mi>Z</mi><mi>a</mi></msub><msub><mover><mi>Γ</mi><mo>^</mo></mover><mi>a</mi></msub><mo>|</mo><mo>≤</mo><mi>min</mi><mo>(</mo><msub><mi>f</mi><mtext>tol</mtext></msub><mo>,</mo><mi>A</mi><mo>+</mo><mi>R</mi><munder><mi>max</mi><mi>a</mi></munder><mo>|</mo><msub><mi>Z</mi><mi>a</mi></msub><msub><mover><mi>Γ</mi><mo>^</mo></mover><mi>a</mi></msub><mo>|</mo><mo>)</mo></mrow><annotation encoding="application/x-tex">\left|\sum_a Z_a\widehat{\Gamma}_a\right|\le\min\left(f_{\mathrm{tol}},A+R\max_a|Z_a\widehat{\Gamma}_a|\right)</annotation></semantics></math>
+</div>
+<ul>
+  <li><var>Z</var><sub>a</sub> 为带符号的电荷数，<var>f</var><sub>tol</sub> 为模板中的 <code>Er_search_tolerance_f</code>。</li>
+  <li><var>A</var> 为绝对容差 <code>sfincs_current_atol</code>，<var>R</var> 为相对容差 <code>sfincs_current_rtol</code>。两者用于控制通量很小时的绝对误差和正常流量下的相对误差。</li>
+</ul>
+<p class="note">完成标志 <code>finished = 1</code> 不能单独证明求解成功。若回读失败，先查线性收敛记录，再对照电场 <code>Er</code> 和电荷通量残差。部分 v3 输出中的电势导数可能仍保留初猜值。</p>
+<p>W7-X 低分辨率测试分别演化了离子温度，以及电子密度和两组分温度。另在一个磁面上用两个 MPI 进程复算。定量分析还需检查数值分辨率和电场根支。算例终点的通量是否有效，请核对 <a href="io.html#restart"><code>t_diagnostics_valid</code></a>。详见<a href="parameters.html#flux-sfincs">接口参数</a>。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#closures">查阅本章对应的维护改动 →</a></p>
 </section>

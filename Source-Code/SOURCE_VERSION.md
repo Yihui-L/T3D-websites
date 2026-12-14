@@ -1,14 +1,14 @@
 # T3D-lyh source snapshot
 
-The [public source directory](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh) contains a complete copy of the maintained version in `Yihui-L/T3D-docs/T3D-lyh/`, including its tests, input fixtures, package metadata and license. The manual and both ReLU cases describe this revision.
+The [public source directory](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh) contains a complete copy of the maintained version in `Yihui-L/T3D-docs/T3D-lyh/`, including its tests, input fixtures, package metadata and license. The manual describes this revision. Both ReLU cases retain their original `d5ac1fe` results and inputs. The [two-temperature case](../W7X-ReLU-TeTi/README.md) also includes opt-in scaling inputs for the current release.
 
 | Record | Identifier |
 | --- | --- |
 | Upstream release | [gyrokinetics/t3d](https://bitbucket.org/gyrokinetics/t3d), v0.1.0, source commit `74a06dfdf8e005e6bc72ef79859413ba69abd626` |
-| Maintained source revision | `d5ac1fe128b7ab0c841b213890e7e9d8b56920f3` |
-| Source archive used for verification | Private repository `Yihui-L/T3D-docs`, commit `81638205c32f560570999bffcb3aabd0d9d82726`, directory `T3D-lyh/` |
+| Maintained source revision | `42eed17a7efb798fe2a45375897de4d08218f5c6` |
+| Source archive used for verification | Private repository `Yihui-L/T3D-docs`, commit `db230ae4c769cde18e70ea1d69d779f095a63a08`, directory `T3D-lyh/` |
 | Public copy | `Yihui-L/T3D-websites`, branch `main`, directory `Source-Code/T3D-lyh/` |
-| Shared Git tree | `4f482a9d83a76a437572a04a5ace940328ad2b69` (164 tracked files) |
+| Shared Git tree | `dbcb3a6ff1c18ef2b41fed396d97ddc76be0308f` (165 tracked files) |
 
 ## Verify the source copy
 
@@ -25,6 +25,6 @@ Matching tree IDs verify that all tracked paths, file modes and contents match r
 
 ## Changes and license
 
-The [change record](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) traces transport history, geometry and discrete power balance (`fc4a678`), residuals, sources and backend job isolation (`0598b7e`), solver controls, diagnostics and external closures (`b8197ee`), face constraints, source consistency and geometry diagnostics (`6ecc1c6`), and prescribed radial flux input (`d5ac1fe`).
+The [change record](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) traces transport history, geometry and discrete power balance (`fc4a678`), residuals, sources and backend job isolation (`0598b7e`), solver controls, diagnostics and external closures (`b8197ee`), face constraints, source consistency and geometry diagnostics (`6ecc1c6`), prescribed radial flux input (`d5ac1fe`), and opt-in geometry scaling and SFINCS result validation (`42eed17`).
 
 The source retains its [GPL-3.0-or-later notice](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/LICENSE). The [full GPLv3 text](GPL-3.0.txt) accompanies the snapshot.

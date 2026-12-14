@@ -56,7 +56,7 @@
   <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">使用手册</a> <span>/</span> 输入参数索引</nav>
   <main class="document parameter-content" id="main">
     <h1>输入参数索引</h1>
-    <p>适用于 <code>T3D-lyh d5ac1fe</code>。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。</p>
+    <p>适用于 <code>T3D-lyh 42eed17</code>。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。</p>
     <div id="param-directory">
       <form class="toolbar param-toolbar" role="search" hidden>
         <label for="param-search">筛选参数</label>
@@ -105,7 +105,8 @@
 <a class="param-back" href="#param-directory">返回参数目录 ↑</a></section>
 <section class="param-group" id="geometry" data-scope="T3D 框架 求解设置 平衡几何 平衡几何 [geometry]" aria-labelledby="geometry-title">
 <h3 id="geometry-title"><span id="平衡几何-geometry"></span>平衡几何 <code>[geometry]</code><a class="headerlink" aria-label="本节链接" href="#geometry">¶</a></h3>
-<p>VMEC、DESC 需 <code>torflux</code>；Miller 和 GEQDSK 需 <code>rminor</code>。GEQDSK 还需恰好一个 GX 或 GS2‑QL 几何提供者。输入的几何数据必须与其他径向数据的磁通标签一致。 <code>vmec</code> 读取已有平衡。内置的平衡更新仅支持 <code>desc</code>，且要求参考小半径和输运壳体积保持在允许偏差内。</p>
+<p>根据输入文件选择几何和径向坐标。外部剖面与平衡数据必须使用一致的磁通标签。</p>
+<ul><li>VMEC 与 DESC 使用 <code>torflux</code>。VMEC 仅读取已有平衡。在线平衡更新仅支持 DESC，要求参考小半径和活动壳体积保持在允许偏差内。</li><li>Miller 与 GEQDSK 使用 <code>rminor</code>。GEQDSK 还需要恰好一个 GX 或 GS2-QL 几何提供程序。</li><li>要沿用平衡文件中的实际尺寸与磁场，保留<a href="#rescale-enabled">缩放总开关</a>的默认值。</li></ul>
 <div class="table-scroll" tabindex="0" role="region" aria-label="平衡几何参数表">
 <table><thead><tr><th scope="col">参数</th><th scope="col">默认</th><th scope="col">类型、单位或可选值</th><th scope="col">含义与生效条件</th></tr></thead><tbody>
 <tr id="geometry-geo-option"><td><code>geo_option</code></td><td><code>&quot;basic&quot;</code></td><td><code>&quot;basic&quot;</code>、<code>&quot;vmec&quot;</code>、<code>&quot;desc&quot;</code>、<code>&quot;geqdsk&quot;</code>、<code>&quot;miller&quot;</code></td><td>圆形近似、VMEC wout、DESC 平衡、GEQDSK 或由读入文件提供的 Miller 几何。</td></tr>
@@ -129,9 +130,13 @@
 <a class="param-back" href="#param-directory">返回参数目录 ↑</a></section>
 <section class="param-group" id="rescale" data-scope="T3D 框架 求解设置 尺寸与磁场 尺寸与磁场缩放 [rescale]" aria-labelledby="rescale-title">
 <h3 id="rescale-title"><span id="尺寸与磁场缩放-rescale"></span>尺寸与磁场缩放 <code>[rescale]</code><a class="headerlink" aria-label="本节链接" href="#rescale">¶</a></h3>
-<p>对照外部程序时，核对几何文件中的实际尺寸和磁场。T3D 的重标度不会改写原平衡文件。</p>
+<p>默认关闭整组缩放。直接使用 VMEC 或 DESC 的输入平衡时，可省略本节。旧输入若保留覆盖值而未开启，程序会在日志中提示。</p>
+<pre><code>[rescale]
+enabled = false</code></pre>
+<ul><li>关闭时忽略下表中除 <code>enabled</code> 之外的所有键，包括目标半径、磁场定义、场强和倍率。</li><li>开启后才应用各项设置。<code>L_mult = 1</code> 仅表示长度不再乘额外倍率，仍可覆盖半径或场强。</li><li>解析几何 <code>basic</code> 若需指定 <code>a_minor</code> 或 <code>Ba</code>，也要显式开启。可下载<a href="../W7X-ReLU-TeTi/index.html#data">双温度算例的新版输入</a>。</li><li>T3D 不会改写平衡文件。SFINCS 和 BEAMS3D 要求有效尺寸和场强与平衡一致。</li></ul>
 <div class="table-scroll" tabindex="0" role="region" aria-label="尺寸与磁场参数表">
 <table><thead><tr><th scope="col">参数</th><th scope="col">默认</th><th scope="col">类型、单位或可选值</th><th scope="col">含义与生效条件</th></tr></thead><tbody>
+<tr id="rescale-enabled"><td><code>enabled</code></td><td><code>false</code></td><td>布尔值</td><td>缩放总开关 <code>rescale.enabled</code>。设为 <code>true</code> 后才读取本组其他配置。</td></tr>
 <tr id="rescale-l-mult"><td><code>L_mult</code></td><td>1</td><td>推荐有限正实数，无量纲</td><td>线性尺度倍率；0 为历史输入，回退 1。体积随尺度的立方变化（适用的几何分支）。</td></tr>
 <tr id="rescale-l-def"><td><code>L_def</code></td><td>空格（自动）</td><td><code>&quot;minor&quot;</code>、<code>&quot;major&quot;</code> 或省略</td><td>basic/VMEC 选择小/大半径为标度。VMEC 指定模式时须给对应的 a_minor 或 R_major；DESC、GEQDSK 走 a_minor 优先逻辑。</td></tr>
 <tr id="rescale-a-minor"><td><code>a_minor</code></td><td>0（未覆盖）</td><td>正实数，m</td><td>小半径标度，最终乘 L_mult；basic 若强制 minor 却为 0 回退 1 m。</td></tr>
@@ -657,14 +662,21 @@ frame = 0</code></pre>
 <a class="param-back" href="#param-directory">返回参数目录 ↑</a></section>
 <section class="param-group" id="flux-sfincs" data-scope="通量 外部程序 SFINCS SFINCS 局域新经典通量" aria-labelledby="flux-sfincs-title">
 <h3 id="flux-sfincs-title"><span id="sfincs-局域新经典通量"></span>SFINCS 局域新经典通量<a class="headerlink" aria-label="本节链接" href="#flux-sfincs">¶</a></h3>
-<p><code>model = &quot;SFINCS&quot;</code>。T3D 调用独立的 SFINCS v3，使用 VMEC 格式的平衡和环向磁通半径。每次输运求值用当前剖面、梯度及其扰动生成 <code>input.namelist</code>，启用双极性求解，从 <code>sfincsOutput.h5</code> 读回粒子与能量通量。固定 <code>wout</code> 时，剖面变化仍会改变径向电场和通量。</p>
-<p>支持 <code>GK_SYSTEM</code> 为 local（默认）、perlmutter、stellar、polaris、summit。Polaris 需 <code>PBS_NODEFILE</code>。也可用 <code>run_command</code> 自定义启动命令。</p>
-<p>W7-X 低分辨率两步测试验证了逐轮调用和通量回读。达到步数或时间上限后，T3D 不为终点日志自动重算外部通量。使用末帧前请核对 <code>t_diagnostics_valid</code>。该测试未检验物理分辨率收敛或并行扩展性。</p>
+<p><code>model = &quot;SFINCS&quot;</code> 逐面计算新经典粒子与能量通量。平衡固定时，电场和通量仍随当前剖面与梯度变化。参见<a href="closures.html#sfincs">坐标转换与双极性检验</a>。</p>
+<div class="param-subsection"><h4>平衡与输入</h4>
+<ul><li>用 <code>torflux</code> 和实际尺寸、场强的 VMEC 格式平衡。DESC 初始输入也需要 <code>.nc</code>。建议<a href="#rescale">关闭缩放</a>。</li><li>每次求值均写入 <code>rN = ρ = √s</code>、密度、温度及其对 ρ 的导数。位置与梯度坐标均为 3。模板中非零电场初猜用 <code>dPhiHatdrN = -aHat * Er</code> 表示。</li><li>使用 <code>RHSMode = 1</code>、<code>solveSystem = .true.</code> 与 <code>includePhi1 = .false.</code>。T3D 启用 Brent 双极求根，按参考质量设置 <code>Delta</code>，并设 <code>alpha = 1</code>、<code>nu_n = 0.00833</code>。</li></ul>
+</div>
+<div class="param-subsection"><h4>运行与诊断</h4>
+<ul><li>内置模板的 <code>&amp;general</code> 使用 <code>Er_search_tolerance_f = 1e-12</code> 和 <code>NEr_ambipolarSolve = 32</code>。自定义模板保留自身求根设置。</li><li><code>GK_SYSTEM</code> 支持 local、perlmutter、stellar、polaris、summit。Polaris 需要 <code>PBS_NODEFILE</code>。自定义 <code>run_command</code> 应保留 PETSc 的 <code>-ksp_converged_reason</code> 输出。</li><li>检查每个试探电场的线性收敛记录，再按下表的容差核对原始电荷通量。固定组分的 T3D 面流率诊断可能为零。末帧须检查 <code>t_diagnostics_valid</code>。</li></ul>
+</div>
+<div class="param-subsection"><h4>T3D 模型参数 <code>[[model]]</code></h4>
 <div class="table-scroll" tabindex="0" role="region" aria-label="SFINCS参数表">
 <table><thead><tr><th scope="col">参数</th><th scope="col">默认</th><th scope="col">类型、单位或可选值</th><th scope="col">含义与生效条件</th></tr></thead><tbody>
 <tr id="flux-sfincs-sfincs-path"><td><code>sfincs_path</code></td><td>工作目录</td><td>含 sfincs 的目录</td><td>非空环境 SFINCS_PATH 优先于此键。</td></tr>
 <tr id="flux-sfincs-sfincs-template"><td><code>sfincs_template</code></td><td>&quot;tests/regression/sfincs_template.namelist&quot;</td><td>Fortran namelist 路径</td><td>T3D 填好 VMEC 几何文件、组分、rho、密度/温度导数；支持 VMEC 或以 VMEC 格式导出的 DESC，要求 torflux。</td></tr>
 <tr id="flux-sfincs-sfincs-outputs"><td><code>sfincs_outputs</code></td><td>&quot;sfincs/&quot;</td><td>目录路径</td><td>作业输出根；每次 T3D 运行建隔离目录，按试次/面生成 input.namelist 和 sfincsOutput.h5。</td></tr>
+<tr id="flux-sfincs-sfincs-current-atol"><td><code>sfincs_current_atol</code></td><td><code>1e-14</code></td><td>非负有限实数，无量纲</td><td>原始净电荷通量的绝对容差，控制接近零通量时的误差下限。</td></tr>
+<tr id="flux-sfincs-sfincs-current-rtol"><td><code>sfincs_current_rtol</code></td><td><code>1e-3</code></td><td>非负有限实数，无量纲</td><td>相对容差乘各组分电荷通量绝对值的最大值，再加绝对容差。该上限与求根残差容限取较小值。</td></tr>
 <tr id="flux-sfincs-sfincs-logfile"><td><code>sfincs_logfile</code></td><td>&quot;sfincs.log&quot;</td><td>文件名</td><td>该后端日志。</td></tr>
 <tr id="flux-sfincs-overwrite"><td><code>overwrite</code></td><td>false</td><td>布尔值</td><td>兼容旧输入。该提交读取但不用于跨运行复用。</td></tr>
 <tr id="flux-sfincs-run-command"><td><code>run_command</code></td><td>省略</td><td>字符串（按 argv 解析）或字符串数组</td><td>自定义运行命令前缀；应按实际任务数分配资源。</td></tr>
@@ -673,6 +685,7 @@ frame = 0</code></pre>
 <tr id="flux-sfincs-cpus-total"><td><code>cpus_total</code></td><td>可见 CPU 数（优先进程 affinity）</td><td>正整数；至少覆盖一个 case</td><td>最大并发 case 按 cpus_total / (cpus_per_sfincs × mpis_per_sfincs) 向下取整；Polaris 另受实分节点约束。</td></tr>
 <tr id="flux-sfincs-label"><td><code>label</code></td><td>&quot;SFINCS&quot;</td><td>输出标签</td><td>模型选择名也接受 sfincs；SFINCS 输出换算后按 T3D <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mi>T</mi><mi mathvariant="normal">/</mi><mi>m</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{T/m}</annotation></semantics></math> 约定，可与 GX 相加。</td></tr>
 </tbody></table></div>
+</div>
 <a class="param-back" href="#param-directory">返回参数目录 ↑</a></section>
 <section class="param-group" id="flux-knosos" data-scope="通量 外部程序 KNOSOS KNOSOS 仿星器新经典通量" aria-labelledby="flux-knosos-title">
 <h3 id="flux-knosos-title"><span id="knosos-仿星器新经典通量"></span>KNOSOS 仿星器新经典通量<a class="headerlink" aria-label="本节链接" href="#flux-knosos">¶</a></h3>

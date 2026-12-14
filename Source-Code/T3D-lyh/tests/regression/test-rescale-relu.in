@@ -39,6 +39,7 @@ geo_option = "vmec"
 geo_file = "tests/data/wout_w7x.nc"
 
 [rescale]
+enabled = true
 B_def = 'vmecB0'
 vmecB0 = 1.0
 

@@ -1,6 +1,6 @@
 # 输入参数索引
 
-适用于 `T3D-lyh d5ac1fe`。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。
+适用于 `T3D-lyh 42eed17`。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。
 
 键名区分大小写。默认值指省略该键时的取值。标为“未设”的键直接省略。布尔值用 `true` 或 `false`，相对路径从运行目录解析。外部程序的原生模板参数由各程序定义。
 
@@ -48,7 +48,11 @@
 <a id="geometry"></a>
 ### 平衡几何 `[geometry]`
 
-VMEC、DESC 需 `torflux`；Miller 和 GEQDSK 需 `rminor`。GEQDSK 还需恰好一个 GX 或 GS2‑QL 几何提供者。输入的几何数据必须与其他径向数据的磁通标签一致。 `vmec` 读取已有平衡。内置的平衡更新仅支持 `desc`，且要求参考小半径和输运壳体积保持在允许偏差内。
+根据输入文件选择几何和径向坐标。外部剖面与平衡数据必须使用一致的磁通标签。
+
+- VMEC 与 DESC 使用 `torflux`。VMEC 仅读取已有平衡。在线平衡更新仅支持 DESC，要求参考小半径和活动壳体积保持在允许偏差内。
+- Miller 与 GEQDSK 使用 `rminor`。GEQDSK 还需要恰好一个 GX 或 GS2-QL 几何提供程序。
+- 要沿用平衡文件中的实际尺寸与磁场，保留[缩放总开关](#rescale-enabled)的默认值。
 
 | 参数 | 默认 | 类型、单位或可选值 | 含义与生效条件 |
 |---|---|---|---|
@@ -74,10 +78,21 @@ VMEC、DESC 需 `torflux`；Miller 和 GEQDSK 需 `rminor`。GEQDSK 还需恰好
 <a id="rescale"></a>
 ### 尺寸与磁场缩放 `[rescale]`
 
-对照外部程序时，核对几何文件中的实际尺寸和磁场。T3D 的重标度不会改写原平衡文件。
+默认关闭整组缩放。直接使用 VMEC 或 DESC 的输入平衡时，可省略本节。旧输入若保留覆盖值而未开启，程序会在日志中提示。
+
+```toml
+[rescale]
+enabled = false
+```
+
+- 关闭时忽略下表中除 `enabled` 之外的所有键，包括目标半径、磁场定义、场强和倍率。
+- 开启后才应用各项设置。`L_mult = 1` 仅表示长度不再乘额外倍率，仍可覆盖半径或场强。
+- 解析几何 `basic` 若需指定 `a_minor` 或 `Ba`，也要显式开启。可下载[双温度算例的新版输入](../W7X-ReLU-TeTi/index.html#data)。
+- T3D 不会改写平衡文件。SFINCS 和 BEAMS3D 要求有效尺寸和场强与平衡一致。
 
 | 参数 | 默认 | 类型、单位或可选值 | 含义与生效条件 |
 |---|---|---|---|
+| `enabled` | `false` | 布尔值 | 缩放总开关 `rescale.enabled`。设为 `true` 后才读取本组其他配置。 |
 | `L_mult` | 1 | 推荐有限正实数，无量纲 | 线性尺度倍率；0 为历史输入，回退 1。体积随尺度的立方变化（适用的几何分支）。 |
 | `L_def` | 空格（自动） | `"minor"`、`"major"` 或省略 | basic/VMEC 选择小/大半径为标度。VMEC 指定模式时须给对应的 a_minor 或 R_major；DESC、GEQDSK 走 a_minor 优先逻辑。 |
 | `a_minor` | 0（未覆盖） | 正实数，m | 小半径标度，最终乘 L_mult；basic 若强制 minor 却为 0 回退 1 m。 |
@@ -701,17 +716,29 @@ frame = 0
 <a id="flux-sfincs"></a>
 ### SFINCS 局域新经典通量
 
-`model = "SFINCS"`。T3D 调用独立的 SFINCS v3，使用 VMEC 格式的平衡和环向磁通半径。每次输运求值用当前剖面、梯度及其扰动生成 `input.namelist`，启用双极性求解，从 `sfincsOutput.h5` 读回粒子与能量通量。固定 `wout` 时，剖面变化仍会改变径向电场和通量。
+`model = "SFINCS"` 逐面计算新经典粒子与能量通量。平衡固定时，电场和通量仍随当前剖面与梯度变化。参见[坐标转换与双极性检验](closures.html#sfincs)。
 
-支持 `GK_SYSTEM` 为 local（默认）、perlmutter、stellar、polaris、summit。Polaris 需 `PBS_NODEFILE`。也可用 `run_command` 自定义启动命令。
+#### 平衡与输入
 
-W7-X 低分辨率两步测试验证了逐轮调用和通量回读。达到步数或时间上限后，T3D 不为终点日志自动重算外部通量。使用末帧前请核对 `t_diagnostics_valid`。该测试未检验物理分辨率收敛或并行扩展性。
+- 用 `torflux` 和实际尺寸、场强的 VMEC 格式平衡。DESC 初始输入也需要 `.nc`。建议[关闭缩放](#rescale)。
+- 每次求值均写入 `rN = ρ = √s`、密度、温度及其对 ρ 的导数。位置与梯度坐标均为 3。模板中非零电场初猜用 `dPhiHatdrN = -aHat * Er` 表示。
+- 使用 `RHSMode = 1`、`solveSystem = .true.` 与 `includePhi1 = .false.`。T3D 启用 Brent 双极求根，按参考质量设置 `Delta`，并设 `alpha = 1`、`nu_n = 0.00833`。
+
+#### 运行与诊断
+
+- 内置模板的 `&general` 使用 `Er_search_tolerance_f = 1e-12` 和 `NEr_ambipolarSolve = 32`。自定义模板保留自身求根设置。
+- `GK_SYSTEM` 支持 local、perlmutter、stellar、polaris、summit。Polaris 需要 `PBS_NODEFILE`。自定义 `run_command` 应保留 PETSc 的 `-ksp_converged_reason` 输出。
+- 检查每个试探电场的线性收敛记录，再按下表的容差核对原始电荷通量。固定组分的 T3D 面流率诊断可能为零。末帧须检查 `t_diagnostics_valid`。
+
+#### T3D 模型参数 `[[model]]`
 
 | 参数 | 默认 | 类型、单位或可选值 | 含义与生效条件 |
 |---|---|---|---|
 | `sfincs_path` | 工作目录 | 含 sfincs 的目录 | 非空环境 SFINCS_PATH 优先于此键。 |
 | `sfincs_template` | "tests/regression/sfincs_template.namelist" | Fortran namelist 路径 | T3D 填好 VMEC 几何文件、组分、rho、密度/温度导数；支持 VMEC 或以 VMEC 格式导出的 DESC，要求 torflux。 |
 | `sfincs_outputs` | "sfincs/" | 目录路径 | 作业输出根；每次 T3D 运行建隔离目录，按试次/面生成 input.namelist 和 sfincsOutput.h5。 |
+| `sfincs_current_atol` | `1e-14` | 非负有限实数，无量纲 | 原始净电荷通量的绝对容差，控制接近零通量时的误差下限。 |
+| `sfincs_current_rtol` | `1e-3` | 非负有限实数，无量纲 | 相对容差乘各组分电荷通量绝对值的最大值，再加绝对容差。该上限与求根残差容限取较小值。 |
 | `sfincs_logfile` | "sfincs.log" | 文件名 | 该后端日志。 |
 | `overwrite` | false | 布尔值 | 兼容旧输入。该提交读取但不用于跨运行复用。 |
 | `run_command` | 省略 | 字符串（按 argv 解析）或字符串数组 | 自定义运行命令前缀；应按实际任务数分配资源。 |

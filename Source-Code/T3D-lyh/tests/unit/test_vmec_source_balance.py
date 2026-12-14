@@ -24,7 +24,7 @@ class TestVmecTransportGeometry(unittest.TestCase):
         cls.grid = Grid({'grid': {'N_radial': 9, 'rho_edge': 0.7}})
         cls.geometry = Geometry(
             {'geometry': {'geo_option': 'vmec', 'geo_file': str(cls.wout)},
-             'rescale': {'L_mult': 1.7}},
+             'rescale': {'enabled': True, 'L_mult': 1.7}},
             cls.grid)
         cls.vmec = cls.geometry.VmecReader
         with Dataset(cls.wout) as f:
@@ -76,7 +76,7 @@ class TestAuxiliarySourceConservation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.grid = Grid({'grid': {'N_radial': 9, 'rho_edge': 0.7, 'flux_label': 'rminor'}})
-        cls.geometry = Geometry({'geometry': {'AspectRatio': 4}, 'rescale': {'a_minor': 1.}}, cls.grid)
+        cls.geometry = Geometry({'geometry': {'AspectRatio': 4}, 'rescale': {'enabled': True, 'a_minor': 1.}}, cls.grid)
         cls.faces = np.r_[0., cls.grid.midpoints]
         cls.volumes = (
             cls.geometry.area_grid.profile[:-1] / cls.geometry.grho_grid.profile[:-1]

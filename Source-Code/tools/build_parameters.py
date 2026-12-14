@@ -2,7 +2,7 @@
 
 The three ## headings have stable HTML anchors. Start a new ### section with
 <!-- category | short name | optional legacy anchors --> and an explicit anchor.
-Use blank lines between paragraphs, #### headings, TOML fences and 4-column tables.
+Use blank lines between paragraphs, bullet lists, #### headings, TOML fences and 4-column tables.
 """
 import argparse
 from collections import defaultdict
@@ -93,6 +93,11 @@ def render_item(section, part, index):
                 data.append('</div>')
             sub = inline(block[5:])
             data.append(f'<div class="param-subsection"><h4>{sub}</h4>')
+        elif block.startswith('- '):
+            bullets = block.splitlines()
+            if not all(b.startswith('- ') for b in bullets):
+                raise ValueError(f'Invalid bullet list in {key}')
+            data.append('<ul>' + ''.join(f'<li>{inline(b[2:])}</li>' for b in bullets) + '</ul>')
         elif block.startswith('|'):
             data.append(render_table(block, key, short, scope + ' ' + plain(sub), index))
         elif block.startswith('```toml\n') and block.endswith('\n```'):
@@ -174,12 +179,17 @@ def manual_index():
         main = re.search(r'<main\b.*?</main>', page, re.S)[0]
         title = plain(re.search(r'<h1\b.*?</h1>', main, re.S)[0])
         if url.endswith('html') and url != 'changes.html':
+            # Send readers directly to the relevant topic within a chapter.
+            topics = list(re.finditer(r'<h([23]) id="([^"]+)">(.*?)</h\1>', main, re.S))
+            rows.append(entry(url, title, plain(main[:topics[0].start()] if topics else main)))
+            for i, topic in enumerate(topics):
+                stop = topics[i+1].start() if i+1 < len(topics) else len(main)
+                rows.append(entry(url + '#' + topic[2], title + ' · ' + plain(topic[3]),
+                                  plain(main[topic.end():stop])))
+        elif url in ('../', './'):
             rows.append(entry(url, title, plain(main)))
         else:
             rows.append(entry(url, title, plain(main.split('<section', 1)[0])))
-        if url == 'transport.html':
-            text = main.split('id="numerics"', 1)[1].split('>', 1)[1]
-            rows.append(entry(url + '#numerics', '离散与时间推进', plain(text)))
         if url.startswith('../W7X-') or url == 'changes.html':
             for anchor, body in re.findall(r'<section\b[^>]* id="([^"]+)"[^>]*>(.*?)</section>', main, re.S):
                 h = re.search(r'<h2\b.*?</h2>', body, re.S)

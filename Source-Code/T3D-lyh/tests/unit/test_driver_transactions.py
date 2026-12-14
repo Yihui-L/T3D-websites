@@ -149,6 +149,6 @@ class TestInputOutputAndGeometry(unittest.TestCase):
         prep=Mock()
         models=SimpleNamespace(get_models_list=lambda:[SimpleNamespace(label="custom",make_booz=prep)])
         geo=Geometry({"geometry":{"geo_option":"vmec","geo_file":str(wout)},
-                      "rescale":{"B_def":"LCFS","B_mult":1.2}},g,models)
+                      "rescale":{"enabled":True,"B_def":"LCFS","B_mult":1.2}},g,models)
         self.assertAlmostEqual(geo.Btor,1.2*geo.Ba_vmec)
         prep.assert_called_once_with(str(wout))

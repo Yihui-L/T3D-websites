@@ -214,7 +214,7 @@ class TestVolumeInterpolation(unittest.TestCase):
         from t3d.Geometry import Geometry
         from t3d.Profiles import FluxProfile,GridProfile
         cfg={"grid":{"N_radial":5,"rho_edge":.81, "flux_label":"rminor"},
-             "geometry":{"AspectRatio":4},"rescale":{"a_minor":.8}}
+             "geometry":{"AspectRatio":4},"rescale":{"enabled":True,"a_minor":.8}}
         g=Grid(cfg)
         geo=Geometry(cfg,g)
         for cls in (GridProfile,FluxProfile):

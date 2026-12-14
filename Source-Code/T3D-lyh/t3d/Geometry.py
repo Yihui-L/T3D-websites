@@ -6,7 +6,7 @@ import numpy as np
 from scipy.interpolate import interp1d
 from t3d.geometry_models.VMEC import VmecReader
 from t3d.geometry_models.DESC import DescHandler
-from t3d.Logbook import info, errr
+from t3d.Logbook import info, errr, warn
 
 
 class Geometry():
@@ -16,6 +16,16 @@ class Geometry():
         # read geo parameters from input file
         geo_parameters = inputs.get('geometry', {})
         rescale_parameters = inputs.get('rescale', {})
+
+        # Resolve the whole table once, before any geometry or update branch
+        # can use an override. Keep the original input intact for provenance.
+        self.rescale_enabled = rescale_parameters.get("enabled", False)
+        if not isinstance(self.rescale_enabled, bool):
+            raise ValueError("[rescale] enabled must be a TOML boolean (true or false)")
+        if not self.rescale_enabled:
+            if set(rescale_parameters) - {"enabled"}:
+                warn("Ignoring [rescale] overrides. Set enabled = true in [rescale] to apply them.")
+            rescale_parameters = {}
 
         self.L_mult = rescale_parameters.get('L_mult', 1)
         self.L_def = rescale_parameters.get('L_def', ' ')

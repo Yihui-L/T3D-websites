@@ -53,6 +53,7 @@ geo_option = "basic"
 AspectRatio = 4.0
 
 [rescale]
+enabled = true
 L_def = "minor"
 a_minor = {size}
 Ba = {field}
