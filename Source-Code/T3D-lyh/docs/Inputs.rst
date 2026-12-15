@@ -193,9 +193,9 @@ For model-specific settings, see :ref:`flux_models`.
 SFINCS neoclassical fluxes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-T3D calls SFINCS v3 at the radial flux midpoints for the current profiles
-and for each independent gradient perturbation. A fixed equilibrium still
-allows the ambipolar electric field and the fluxes to change with the profiles.
+T3D calls SFINCS v3 at radial flux midpoints for the current profiles.
+Implicit steps also need the response to independent gradient perturbations.
+The ambipolar electric field and fluxes can change even at fixed equilibrium.
 
 **T3D input.** Set ``SFINCS_PATH`` to the directory containing the ``sfincs``
 executable, or specify that directory with ``sfincs_path`` in ``[[model]]``.
@@ -251,7 +251,8 @@ T3D sets ``Delta`` from the reference mass and uses ``alpha = 1`` and
 ``sfincsOutput.h5`` under ``sfincs_outputs`` (default ``sfincs/``).
 
 - T3D requires a successful Brent search and a PETSc linear solver
-  convergence message for every trial field. Keep the output produced by
+  convergence message for each trial field. A completed solve with a
+  single, exactly zero initial residual can skip KSP. Keep the output produced by
   ``-ksp_converged_reason`` in the job log.
 - T3D checks completion status, coordinates, species, profiles, gradients,
   normalization and a finite ``Er``. In some v3 builds the ``dPhiHatd*``
@@ -259,7 +260,7 @@ T3D sets ``Delta`` from the reference mass and uses ``alpha = 1`` and
 - T3D reads the last column of ``particleFlux_vm_rN`` and ``heatFlux_vm_rN``
   for all species before applying the transport normalization.
 
-For each base or perturbed calculation, let :math:`\widehat\Gamma_a` be
+For each ambipolar base or perturbed calculation, let :math:`\widehat\Gamma_a` be
 the raw dimensionless radial particle flux of species :math:`a` with
 signed charge number :math:`Z_a`. T3D requires
 
@@ -275,6 +276,92 @@ Here :math:`f_{\rm tol}` is ``Er_search_tolerance_f`` (the v3 default is
 ``1e-3``). Both must be finite and nonnegative. A failed check stops
 collection before any SFINCS flux or derivative is added. Inspect
 ``output.out`` and the raw HDF5 fluxes for the affected surface.
+
+**Optional convergence checks.** Add the following keys to the same
+``[[model]]`` table to enable automated checks within one T3D evolution.
+Only ``sfincs_convergence`` differs from its default here.
+
+.. code-block:: toml
+
+   sfincs_convergence = true
+   sfincs_check_interval = 10
+   sfincs_max_refinements = 2
+   sfincs_refinement_factor = 1.25
+   sfincs_flux_rtol = 0.02
+   sfincs_particle_atol = 1e-12
+   sfincs_heat_atol = 1e-12
+   sfincs_er_rtol = 0.02
+   sfincs_er_atol = 1e-3
+
+Keep the same equilibrium file throughout the run and disable
+``evolve_equilibrium``. Set a positive ``rms_converged`` in ``[time]``.
+Allow enough ``N_steps`` and ``t_max`` for an extra accepted step.
+
+1. At startup, test the base solution and required gradient perturbations
+   on every surface. Increase each of
+   ``Ntheta``, ``Nzeta``, ``Nxi`` and ``Nx`` separately by the refinement
+   factor (greater than one), rounding up and making angular sizes odd.
+   Tighten ``solverTolerance`` and ``Er_search_tolerance_f`` separately
+   by a factor of ten. Finally apply all six changes together.
+   First compare kinetic fluxes at the working electric field, skipping
+   the search tolerance. These prescribed-field diagnostics may carry
+   radial current and are never used as transport fluxes. Then repeat
+   with the ambipolar solve enabled, including the search tolerance.
+2. Every ``sfincs_check_interval`` accepted steps, test the combined
+   changes on one surface, cycling through the grid. Large changes in
+   :math:`n/T^2`, gradients or electric field trigger checks on that
+   face and its neighbors. A nondecreasing Newton correction, a failed
+   lagged residual check or a timestep retry triggers checks on all faces.
+3. At a candidate steady state, repeat the full check on all surfaces.
+   If the transport residual still passes, advance one accepted step,
+   repeat the full base-flux checks on the new profiles, recompute
+   sources including boundary feedback and retest the steady
+   residual. Continue evolving if it fails. Reaching a time or step limit
+   without a verified steady state raises an error.
+
+Each comparison requires :math:`|x-y| \le A + R\max(|x|,|y|)` for the
+working and refined results. Apply the flux relative tolerance to each
+species' raw dimensionless particle and heat fluxes with their respective
+absolute tolerances. Also compare the ambipolar flux increments from the
+same gradient perturbation using twice the absolute tolerance, since two
+fluxes enter each difference. For ``Er``, use the field tolerances in the example
+above (absolute tolerance in kV/m). Opposite signs also fail if either
+magnitude exceeds ``sfincs_er_atol``. If a comparison fails, promote the
+jointly refined settings for that surface's base and perturbed cases
+and recheck. A surface may be promoted up to ``sfincs_max_refinements``
+times per run. Zero permits checks only. Failure at the highest allowed
+level raises an error. A large field shift or a resolved sign reversal
+between meshes triggers a sampled current scan on the jointly refined
+mesh. Multiple candidate intervals or an unresolved scan stop the run.
+Finite scans cannot establish uniqueness of the ambipolar root or
+convergence of the T3D radial mesh and time step.
+
+Inspect ``evaluations.jsonl`` in the SFINCS run directory for comparisons
+(``check``), scanned fields and charge fluxes (``current_scan``), cache hits (``cache_hit``) and flux evaluations (``flux``).
+For this mode, require a successful T3D exit and a final frame with
+``t_steady_certified = 1`` and ``t_diagnostics_valid = 1`` before passing
+the profiles to the next calculation. The latter flag alone means only
+that the recorded diagnostics correspond to those profiles.
+
+**Optional reuse.** The following independent ``[[model]]`` switches
+default to ``false``.
+
+- ``sfincs_warm_start`` seeds ``dPhiHatdrN`` from the
+  last evaluated base field in the previous accepted step at that face.
+  Perturbations use the current base field. Brent still checks the endpoints.
+  This does not restart the kinetic solution or guarantee the same root.
+- ``sfincs_cache`` requires identical equilibrium, executable and namelist
+  contents within a single run. Retain the original job logs and HDF5 files.
+- ``sfincs_reuse_jacobian`` permits lagged local flux derivatives within
+  one timestep attempt for one subsequent Newton iteration when changes
+  are small. T3D updates base fluxes and checks the candidate's
+  implicit residual before accepting a step with reused derivatives.
+  A failed check forces fresh derivatives. Explicit steps
+  (``[time].alpha = 0``) skip SFINCS gradient perturbations automatically.
+
+For coupled GX runs, disable GX's ``build_ReLU`` when using SFINCS
+convergence checks or derivative reuse. Extra residual evaluations must
+not train or advance a stateful surrogate.
 
 species
 +++++++

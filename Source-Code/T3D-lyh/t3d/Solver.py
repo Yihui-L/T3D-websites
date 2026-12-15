@@ -147,7 +147,26 @@ class TransportSolver():
 
         return np.array(Svec).flatten()
 
-    def solve(self, species, time):
+    def spatial_residual(self, species):
+        G = np.tile((self.geo.G_fac/self.grid.drho).profile, species.evolve_count)
+        return G*(self.F_plus_vec(species) - self.F_minus_vec(species)) - self.Svec(species)
+
+    def discrete_defect(self, y, spatial, time):
+        """Evaluate the transport equation without shifting the accepted history."""
+        # d0 = -d1-dm1. Differences avoid cancellation for small timesteps.
+        defect = time.d1(time.step_idx)*(y - self.y_m)
+        dm1 = time.dm1(time.step_idx)
+        if dm1 != 0:
+            defect -= dm1*(self.y_m - self.y_old)
+        if time.alpha > 0:
+            defect += time.alpha*spatial
+        if time.alpha < 1:
+            defect += (1-time.alpha)*self.spatial_residual_m
+        # The fixed edge is an algebraic condition, never extrapolated by BDF.
+        defect[self.edge] = 0
+        return defect
+
+    def solve(self, species, time, *, repeat=False):
 
         alpha = time.alpha
         iter_idx = time.iter_idx
@@ -161,14 +180,10 @@ class TransportSolver():
         d0 = time.d0(step_idx)
         dm1 = time.dm1(step_idx)
         debug(f"    2nd order time coeffs: d1 = {d1:.2e}, d0 = {d0:.2e}, d-1 = {dm1:.2e}")
-        F_plus = self.F_plus_vec(species)
-        F_minus = self.F_minus_vec(species)
-        S = self.Svec(species)
-        G = np.tile((self.geo.G_fac/self.grid.drho).profile, species.evolve_count)
-        spatial_residual = G*(F_plus - F_minus) - S
+        spatial_residual = self.spatial_residual(species)
 
         if iter_idx == 0:
-            if not self.reset:
+            if not self.reset and not repeat:
                 self.y_old = self.y_m
                 self.y_m = self.y_curr
             # Recompute the old-time closure when retrying, without putting a
@@ -176,18 +191,7 @@ class TransportSolver():
             self.spatial_residual_m = spatial_residual
 
         time.steady_rms = self.profile_rms(spatial_residual, self.y_curr)
-        # d0 = -d1-dm1. Form the discrete defect from differences, then
-        # solve for the correction; this avoids subtracting large O(y/dt)
-        # or O(J@y) terms when the timestep is small or the closure is stiff.
-        defect = d1*(self.y_curr - self.y_m)
-        if dm1 != 0:
-            defect -= dm1*(self.y_m - self.y_old)
-        if alpha > 0:
-            defect += alpha*spatial_residual
-        if alpha < 1:
-            defect += (1-alpha)*self.spatial_residual_m
-        # The fixed edge is an algebraic condition, never extrapolated by BDF.
-        defect[self.edge] = 0
+        defect = self.discrete_defect(self.y_curr, spatial_residual, time)
         time.implicit_rms = self.profile_rms(defect/d1, self.y_curr)
 
         try:

@@ -56,7 +56,7 @@
   <nav class="crumbs" aria-label="面包屑"><a href="../">手册首页</a> <span>/</span> <a href="./">使用手册</a> <span>/</span> 输入参数索引</nav>
   <main class="document parameter-content" id="main">
     <h1>输入参数索引</h1>
-    <p>适用于 <code>T3D-lyh 42eed17</code>。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。</p>
+    <p>适用于 <code>T3D-lyh b0aa045</code>。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。</p>
     <div id="param-directory">
       <form class="toolbar param-toolbar" role="search" hidden>
         <label for="param-search">筛选参数</label>
@@ -684,6 +684,34 @@ frame = 0</code></pre>
 <tr id="flux-sfincs-mpis-per-sfincs"><td><code>mpis_per_sfincs</code></td><td>1</td><td>正整数</td><td>每个磁面 case 的 MPI 进程数。</td></tr>
 <tr id="flux-sfincs-cpus-total"><td><code>cpus_total</code></td><td>可见 CPU 数（优先进程 affinity）</td><td>正整数；至少覆盖一个 case</td><td>最大并发 case 按 cpus_total / (cpus_per_sfincs × mpis_per_sfincs) 向下取整；Polaris 另受实分节点约束。</td></tr>
 <tr id="flux-sfincs-label"><td><code>label</code></td><td>&quot;SFINCS&quot;</td><td>输出标签</td><td>模型选择名也接受 sfincs；SFINCS 输出换算后按 T3D <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mi>T</mi><mi mathvariant="normal">/</mi><mi>m</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{T/m}</annotation></semantics></math> 约定，可与 GX 相加。</td></tr>
+</tbody></table></div>
+</div>
+<div class="param-subsection"><h4>分辨率与稳态复检 <code>[[model]]</code></h4>
+<p>在同一 SFINCS 模型表内启用<a href="closures.html#sfincs-convergence">自动复检</a>。关闭 <code>evolve_equilibrium</code> 并保持平衡文件不变。在 <code>[time]</code> 中设置正的 <code>rms_converged</code>，为验证步预留步数和时间。联用 GX 且需要自动复检或导数复用时，关闭 GX 的 <code>build_ReLU</code>。下列容差用于比较两种精度下的解，单次求解仍须独立通过双极性检验。</p>
+<pre><code>[[model]]
+model = &quot;SFINCS&quot;
+sfincs_convergence = true
+sfincs_check_interval = 10</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="SFINCS参数表">
+<table><thead><tr><th scope="col">参数</th><th scope="col">默认</th><th scope="col">类型、单位或可选值</th><th scope="col">含义与生效条件</th></tr></thead><tbody>
+<tr id="flux-sfincs-sfincs-convergence"><td><code>sfincs_convergence</code></td><td><code>false</code></td><td>布尔</td><td>演化起点与稳态候选逐面完整检查，期间轮换抽查。最终需额外接受一步并复核稳态。</td></tr>
+<tr id="flux-sfincs-sfincs-check-interval"><td><code>sfincs_check_interval</code></td><td>10</td><td>正整数</td><td>每隔指定数量的已接受时间步，在一个磁面联合加密。Newton 迭代与拒绝步不计。</td></tr>
+<tr id="flux-sfincs-sfincs-max-refinements"><td><code>sfincs_max_refinements</code></td><td>2</td><td>非负整数</td><td>每面在本次演化中允许提升工作精度的总次数。0 表示只检查，失败即报错。</td></tr>
+<tr id="flux-sfincs-sfincs-refinement-factor"><td><code>sfincs_refinement_factor</code></td><td>1.25</td><td>大于 1 的有限实数</td><td>网格数乘此倍数后向上取整，两个角向网格向上取奇数。</td></tr>
+<tr id="flux-sfincs-sfincs-flux-rtol"><td><code>sfincs_flux_rtol</code></td><td>0.02</td><td>非负有限实数</td><td>逐组分检查粒子通量、热通量时共用的相对容差。</td></tr>
+<tr id="flux-sfincs-sfincs-particle-atol"><td><code>sfincs_particle_atol</code></td><td><code>1e-12</code></td><td>非负有限实数，无量纲</td><td>SFINCS 原始 <code>particleFlux_vm_rN</code> 的绝对容差。</td></tr>
+<tr id="flux-sfincs-sfincs-heat-atol"><td><code>sfincs_heat_atol</code></td><td><code>1e-12</code></td><td>非负有限实数，无量纲</td><td>SFINCS 原始 <code>heatFlux_vm_rN</code> 的绝对容差。</td></tr>
+<tr id="flux-sfincs-sfincs-er-rtol"><td><code>sfincs_er_rtol</code></td><td>0.02</td><td>非负有限实数</td><td>双极电场的相对容差。</td></tr>
+<tr id="flux-sfincs-sfincs-er-atol"><td><code>sfincs_er_atol</code></td><td><code>1e-3</code></td><td>非负有限实数，kV/m</td><td>双极电场的绝对容差，也限定近零电场允许异号的范围。</td></tr>
+</tbody></table></div>
+</div>
+<div class="param-subsection"><h4>减少重复计算 <code>[[model]]</code></h4>
+<p>以下开关可独立使用，详见<a href="closures.html#sfincs-reuse">复用条件</a>。显式推进 <code>[time].alpha = 0</code> 自动跳过 SFINCS 梯度扰动。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="SFINCS参数表">
+<table><thead><tr><th scope="col">参数</th><th scope="col">默认</th><th scope="col">类型、单位或可选值</th><th scope="col">含义与生效条件</th></tr></thead><tbody>
+<tr id="flux-sfincs-sfincs-warm-start"><td><code>sfincs_warm_start</code></td><td><code>false</code></td><td>布尔</td><td>基础计算沿用同一磁面上一接受步的基础电场初猜。扰动计算使用当前基础解的电场。</td></tr>
+<tr id="flux-sfincs-sfincs-cache"><td><code>sfincs_cache</code></td><td><code>false</code></td><td>布尔</td><td>在一次运行内复用完全相同输入的结果，须保留原始作业日志和 HDF5。</td></tr>
+<tr id="flux-sfincs-sfincs-reuse-jacobian"><td><code>sfincs_reuse_jacobian</code></td><td><code>false</code></td><td>布尔</td><td>同一时间步内按条件复用局部通量对梯度的导数。接受前用候选态复核隐式离散残差。</td></tr>
 </tbody></table></div>
 </div>
 <a class="param-back" href="#param-directory">返回参数目录 ↑</a></section>

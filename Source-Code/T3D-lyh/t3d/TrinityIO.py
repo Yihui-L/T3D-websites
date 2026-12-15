@@ -337,6 +337,7 @@ class Logger:
             't_step_idx': _dict_entry(data_type=np.int32, dims=('n_steps', ), description='Time-step index'),
             't_rms': _dict_entry(data_type=np.float64, dims=('n_steps', ), description='Relative RMS Newton update'),
             't_implicit_rms': _dict_entry(dims=('n_steps', ), description='Relative RMS time-discrete defect at the evaluated iterate, scaled by the leading time coefficient'),
+            't_steady_certified': _dict_entry(data_type=np.int32, dims=('n_steps', ), description='1 only after the requested steady-state audit and extra accepted verification step'),
             't_steady_rms': _dict_entry(dims=('n_steps', ), units='1/[t_ref]', description='Relative RMS semidiscrete transport rate at the evaluated iterate'),
             't_arrival_order': _dict_entry(data_type=np.int32, dims=('n_steps', ), description='Integrator order of the interval leading to this state: 0 if no derivative or a controller jump, 1 for first order, 2 for BDF2'),
             't_G_fac': _dict_entry(dims=('n_steps','n_radial'), units='-', description='Geometry factor on the recorded profile grid'),
@@ -521,7 +522,9 @@ class Logger:
         # A final record may refresh transport at a new state; a Newton
         # defect cannot be carried from the prior iterate into that row.
         self.log['t_implicit_rms'].append(np.nan if final else getattr(time, 'implicit_rms', np.nan))
-        self.log['t_steady_rms'].append(np.nan if final else getattr(time, 'steady_rms', np.nan))
+        certified = final and getattr(time, 'steady_certified', False) is True
+        self.log['t_steady_certified'].append(np.int32(certified))
+        self.log['t_steady_rms'].append(np.nan if final and not certified else getattr(time, 'steady_rms', np.nan))
         self.log['t_arrival_order'].append(getattr(time, 'arrival_order', 0) if time.iter_idx == 0 else 0)
         self.log['t_geometry_file'].append(str(getattr(self.geo, 'geo_file', '')))
         self.log['t_G_fac'].append(self.geo.G_fac.profile.copy())

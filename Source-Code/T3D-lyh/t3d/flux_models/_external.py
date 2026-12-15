@@ -16,7 +16,9 @@ def run_workspace(configured_root):
 
 
 def trial_tag(time):
-    return f"t{time.step_idx:02}-p{time.iter_idx}-a{getattr(time, 'retry_generation', 0)}"
+    mode = getattr(time, "evaluation_mode", "normal")
+    suffix = "" if mode == "normal" else "-" + mode
+    return f"t{time.step_idx:02}-p{time.iter_idx}-a{getattr(time, 'retry_generation', 0)}{suffix}"
 
 
 def command_prefix(command):
