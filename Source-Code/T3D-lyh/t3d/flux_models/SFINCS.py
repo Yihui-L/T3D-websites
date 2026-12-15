@@ -3,6 +3,9 @@ from copy import deepcopy
 import f90nml
 from datetime import datetime
 import os
+import hashlib
+import json
+from t3d.flux_models._sfincs_accuracy import Accuracy, root_intervals
 from pathlib import Path
 import shutil
 from t3d.FluxModels import FluxModel
@@ -11,6 +14,22 @@ from t3d.flux_models._external import (
     available_cpus, cancel_jobs, command_prefix, require_outputs, run_workspace,
     start_job, trial_tag, wait_checked, worker_count,
 )
+
+
+def _digest(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as stream:
+        for block in iter(lambda: stream.read(1024*1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _option(pars, name):
+    flag = pars.get(name, False)
+    if type(flag) is not bool:
+        raise ValueError(f"{name} must be boolean")
+    return flag
+
 
 class SFINCS_FluxModel(FluxModel):
 
@@ -39,7 +58,7 @@ class SFINCS_FluxModel(FluxModel):
         self.vt_sqrt_2 = False
 
         # use a non-default run command (e.g. "srun ...")
-        # full command line will be cmd = f"{self.run_command} {gx_app} {f_in}"
+        # The launcher is followed by the SFINCS executable and PETSc options.
         self.run_command = pars.get('run_command', None)
         self.cpus_per_sfincs = pars.get('cpus_per_sfincs', 1)
         self.mpis_per_sfincs = pars.get('mpis_per_sfincs', 1)
@@ -77,6 +96,23 @@ class SFINCS_FluxModel(FluxModel):
         self.info("")
 
         self.read_sfincs_input(sfincs_template)
+        self.accuracy = Accuracy(pars)
+        self.certify_steady = self.accuracy.enabled
+        self.warm_start = _option(pars, 'sfincs_warm_start')
+        self.reuse_jacobian = _option(pars, 'sfincs_reuse_jacobian')
+        self.cache_enabled = _option(pars, 'sfincs_cache')
+        self._mode = 'normal'
+        self._settings = [self.accuracy.initial(self.namelist) if self.certify_steady else {}
+                          for _ in self.rho]
+        self._levels = [0] * self.N_fluxtubes
+        self._last_check = None
+        self._seed = self._geometry = self._slopes = None
+        self._verified = {}
+        self._last_newton = None
+        self._cache = {}
+        self.reused_derivatives = False
+        if self.certify_steady and time.rms_converged <= 0:
+            raise ValueError("sfincs_convergence requires a positive time.rms_converged")
 
         system = os.environ.get('GK_SYSTEM', 'local')
 
@@ -141,6 +177,8 @@ class SFINCS_FluxModel(FluxModel):
                 self._wout_radius = float(wout["Aminor_p"][()])
             if not np.isfinite(self._wout_radius) or self._wout_radius <= 0:
                 raise ValueError("Invalid Aminor_p in the DESC export for SFINCS")
+        if getattr(self, 'certify_steady', False) and getattr(geo, 'evolve_equilibrium', False):
+            raise ValueError("SFINCS steady certification requires a fixed equilibrium")
         self._submitted = {}
         geometry = self.namelist["geometryparameters"]
         geometry.update(geometryscheme=5, inputradialcoordinate=3,
@@ -164,67 +202,245 @@ class SFINCS_FluxModel(FluxModel):
         self.namelist['physicsparameters']['alpha'] = 1.0
         self.namelist['physicsparameters']['nu_n'] = 8.33e-3
 
-        # base profiles case
-        pert_id = 0
-        # get gradient values on flux grid
-        # these are 2d arrays, e.g. kn_sj = kap_n[s, j]
-        kn0_sj, kT0_sj, kp0_sj, dkap = species.get_grads_on_flux_grid(pert_n=None, pert_T=None)
-        self.dkap_jk.append(dkap)  # this is a dummy entry, unused
-        outs_j = self.run_sfincs(rho_j, kn0_sj, kT0_sj, species, geo, pert_id)
-        self.outs_jk.append(outs_j)
+        kn, kt, _, _ = species.get_grads_on_flux_grid(pert_n=None, pert_T=None)
+        if hasattr(self, 'accuracy'):
+            self._begin_evaluation(species, geo, kn, kt)
+        self.outs_jk.append(self.run_sfincs(rho_j, kn, kt, species, geo, 0))
+        if (not getattr(self, '_base_only', False) and not getattr(self, 'reused_derivatives', False)
+                and not getattr(self, 'warm_start', False)):
+            self._submit_probes(species, geo)
 
-        # perturbed density cases
-        # for each evolved density species, need to perturb density
-        for stype in species.n_evolve_keys:
-            pert_id = pert_id + 1
-            kn_sj, kT_sj, kp_sj, dkap = species.get_grads_on_flux_grid(pert_n=stype, pert_T=None)
+    def _submit_probes(self, species, geo):
+        self._directions = ([('n', name) for name in species.n_evolve_keys] +
+                            [('T', name) for name in species.T_evolve_keys])
+        for j, (kind, name) in enumerate(self._directions, 1):
+            kn, kt, _, dkap = species.get_grads_on_flux_grid(**{'pert_' + kind: name})
             self.dkap_jk.append(dkap)
-            outs_j = self.run_sfincs(rho_j, kn_sj, kT_sj, species, geo, pert_id)
-            self.outs_jk.append(outs_j)
+            self.outs_jk.append(self.run_sfincs(self.rho, kn, kt, species, geo, j))
 
-        # perturbed temperature cases
-        # for each evolved temperature species, need to perturb temperature
-        for stype in species.T_evolve_keys:
-            pert_id = pert_id + 1
-            kn_sj, kT_sj, kp_sj, dkap = species.get_grads_on_flux_grid(pert_n=None, pert_T=stype)
-            self.dkap_jk.append(dkap)
-            outs_j = self.run_sfincs(rho_j, kn_sj, kT_sj, species, geo, pert_id)
-            self.outs_jk.append(outs_j)
+    def set_evaluation(self, mode):
+        self._mode = mode
+
+    def on_step_accepted(self):
+        # A rejected Newton trial must never overwrite the accepted seed.
+        self._seed = self._latest_er.copy()
+        self._slopes = None
+
+    def _begin_evaluation(self, species, geo, kn, kt):
+        self._job_inputs = {}
+        self._job_keys = {}
+        self._base_only = self._mode in ('diagnostic', 'terminal') or self.time.alpha == 0
+        self.reused_derivatives = False
+        self._checks = {}
+        self._tag = tag = trial_tag(self.time)
+        serial = 0
+        while (Path(self.out_dir) / (self._tag + '-j0')).exists():
+            serial += 1
+            self._tag = f"{tag}-eval{serial}"
+        if not (self.certify_steady or self.warm_start or self.reuse_jacobian or self.cache_enabled):
+            return
+        # Key on the actual equilibrium, not just a filename reused by a driver.
+        if self.cache_enabled:
+            self._executable = _digest(os.path.join(self.SFINCS_PATH, 'sfincs'))
+        geometry = _digest(os.fspath(geo.geo_file).strip())
+        if geometry != self._geometry:
+            if self._geometry is not None and self.certify_steady:
+                raise RuntimeError("SFINCS steady certification requires fixed geometry during a transport run")
+            self._geometry = geometry
+            self._seed = self._slopes = None
+        if not (self.certify_steady or self.reuse_jacobian):
+            return
+        ns, ts, _ = species.get_profiles_on_flux_grid(normalize=False, a_minor=geo.a_minor)
+        self._state = np.stack([ns, ts, kn, kt])
+        step = self.time.step_idx
+        if self.certify_steady:
+            if self._mode in ('final', 'terminal') or not self._verified:
+                self._checks = dict.fromkeys(range(self.N_fluxtubes), 'full')
+            elif (not self.time.iter_idx and self._mode != 'diagnostic'
+                  and step % self.accuracy.interval == 0 and step != self._last_check):
+                face = (step // self.accuracy.interval - 1) % self.N_fluxtubes
+                self._checks[face] = 'periodic'
+            if self._mode != 'diagnostic':
+                for i, previous in self._verified.items():
+                    # Fixed mixture: n/T**2 is a collisionality proxy, not nu_* itself.
+                    n0, t0, *grad = previous
+                    ratio = (ns[:, i] / n0) * (t0 / ts[:, i])**2
+                    if (np.any((ratio < .5) | (ratio > 2)) or
+                            not np.allclose(self._state[2:, :, i], grad, rtol=.5, atol=.5)):
+                        self._check_neighbors(i, 'state')
+        # A stalled correction invalidates the slopes and calls for a
+        # joint check everywhere. A trial residual is not a Newton iterate.
+        stalled = False
+        if self._mode in ('normal', 'fresh'):
+            attempt = (step, self.time.retry_generation)
+            if self.time.iter_idx > 0:
+                if self._last_newton is not None and self._last_newton[0] == attempt:
+                    stalled = self.time.rms >= self._last_newton[1]
+                self._last_newton = (attempt, self.time.rms)
+            else:
+                self._last_newton = None
+            if self.certify_steady and (stalled or self._mode == 'fresh' or
+                                       (not self.time.iter_idx and self.time.retry_generation)):
+                for face in range(self.N_fluxtubes):
+                    self._checks.setdefault(face, 'newton')
+        # Only reuse within a single attempt, near the point of linearization.
+        if (self.reuse_jacobian and self._mode == 'normal' and self.time.iter_idx > 0
+                and not stalled and not self._checks and not self._base_only and self._slopes is not None
+                and self._attempt == (step, self.time.retry_generation, self.time.iter_idx-1)
+                and np.allclose(self._state[:2], self._linearization[:2], rtol=.05, atol=0)
+                and np.allclose(self._state[2:], self._linearization[2:], rtol=.05, atol=.05)):
+            self.reused_derivatives = True
+
+    def _check_neighbors(self, i, reason):
+        for face in range(max(i-1, 0), min(i+2, self.N_fluxtubes)):
+            self._checks.setdefault(face, reason)
+
+    def _record(self, **values):
+        with open(os.path.join(self.out_dir, "evaluations.jsonl"), "a") as stream:
+            stream.write(json.dumps(dict(trial=self._tag, mode=self._mode, **values), allow_nan=False) + "\n")
+
+    def _read_batch(self, paths, species, geo):
+        require_outputs(paths, self.label)
+        return [self._read_face(p, i, species, geo) for i, p in enumerate(paths)]
 
     def collect_results(self, species, geo, norms):
-        # collect parallel runs
         self.wait()
+        raw = [self._read_batch(paths, species, geo) for paths in self.outs_jk]
+        er = np.array([r[2] for r in raw[0]])
+        if self.certify_steady and self._seed is not None and self._mode != 'diagnostic':
+            for i in np.flatnonzero(~np.isclose(er, self._seed, rtol=.5, atol=self.accuracy.er_atol)):
+                self._check_neighbors(int(i), 'field')
+        # Always refresh the stencil for an audit or a large electric-field change.
+        if self.reused_derivatives and (self._checks or not np.allclose(
+                er, self._slope_er, rtol=.1, atol=self.accuracy.er_atol)):
+            self.reused_derivatives = False
+        if not self._base_only and not self.reused_derivatives and len(self.outs_jk) == 1:
+            # In warm-start mode perturb the current, validated base solution.
+            self._probe_seed = er
+            self._submit_probes(species, geo)
+            self.wait()
+            raw.extend(self._read_batch(paths, species, geo) for paths in self.outs_jk[1:])
 
-        for outputs in self.outs_jk:
-            require_outputs(outputs, self.label)
+        if self.certify_steady:
+            for i, reason in self._checks.items():
+                self._verify_face(i, raw, reason, species, geo)
+                self._verified[i] = self._state[:, :, i].copy()
+            if self._checks and self.time.iter_idx == 0 and self._mode != "terminal":
+                self._last_check = self.time.step_idx
 
-        # read SFINCS output data and pass results to species
-        # base
-        pert_id = 0
-        # Validate the base and all probes before modifying any transport array.
-        results = [self.read_sfincs_fluxes(paths, species, geo, norms) for paths in self.outs_jk]
-        pflux0_sj, qflux0_sj = results[pert_id]
-        species.add_flux(pflux0_sj, qflux0_sj, None, label=self.label)
+        self._latest_er = np.array([r[2] for r in raw[0]])
+        results = [self._normalize(group, species, geo, norms) for group in raw]
+        p0, q0 = results[0]
+        if not self._base_only and not self.reused_derivatives:
+            self._slopes = [((p-p0)/dk, (q-q0)/dk) for (p, q), dk in zip(results[1:], self.dkap_jk)]
+            if self.reuse_jacobian:
+                self._attempt = (self.time.step_idx, self.time.retry_generation, self.time.iter_idx)
+                self._linearization = self._state.copy()
+                self._slope_er = self._latest_er.copy()
+        # Commit only after all faces and every selected perturbation passed.
+        species.add_flux(p0, q0, None, label=self.label)
+        if not self._base_only:
+            for (kind, name), (dp, dq) in zip(self._directions, self._slopes):
+                add = species.add_dflux_dkn if kind == 'n' else species.add_dflux_dkT
+                add(name, dp, dq, None)
+        self._record(event='flux', Er=self._latest_er.tolist(), reused=self.reused_derivatives,
+                     base_only=self._base_only, jobs=self.sfincs_index,
+                     outputs=[[os.path.relpath(p, self.out_dir) for p in paths] for paths in self.outs_jk])
 
-        pert_id = pert_id + 1
+    def _verify_face(self, i, raw, reason, species, geo):
+        """Promote a face only as a unit, never combine levels in a derivative."""
+        full = reason == 'full'
+        while True:
+            settings = self._settings[i]
+            variants = self.accuracy.variants(settings, full=full)
+            passed = True
+            if full:
+                # Isolate kinetic discretization error from displacement of
+                # the ambipolar root. No root search tolerance at fixed Er.
+                fixed = [(axis, res) for axis, res in variants if axis != 'er_search_tolerance_f']
+                passed, _ = self._compare_stencil(i, raw, reason, species, geo, fixed, fixed_er=True)
+            roots_ok, joint = self._compare_stencil(i, raw, reason, species, geo, variants)
+            if passed and roots_ok:
+                return
+            if self._levels[i] >= self.accuracy.max_refinements:
+                raise RuntimeError(f"SFINCS resolution failed at rho={self.rho[i]:.8g} ({reason}); "
+                                   "inspect evaluations.jsonl and check electric-field branches")
+            self._settings[i] = self.accuracy.refined(settings)
+            self._levels[i] += 1
+            for j, (job, result) in enumerate(joint):
+                raw[j][i] = result
+                self.outs_jk[j][i] = job
 
-        # perturbed density cases
-        for stype in species.n_evolve_keys:
-            dkn_j = self.dkap_jk[pert_id]
-            pflux_sj, qflux_sj = results[pert_id]
-            dpflux_dkn_sj = (pflux_sj - pflux0_sj) / dkn_j
-            dqflux_dkn_sj = (qflux_sj - qflux0_sj) / dkn_j
-            species.add_dflux_dkn(stype, dpflux_dkn_sj, dqflux_dkn_sj, None)
-            pert_id = pert_id + 1
+    def _compare_stencil(self, i, raw, reason, species, geo, variants, fixed_er=False):
+        requests = []
+        for axis, finer in variants:
+            for j, paths in enumerate(self.outs_jk):
+                spec = deepcopy(self._job_inputs[paths[i]])
+                spec['general']['ambipolarsolve'] = not fixed_er
+                if fixed_er or self.warm_start:
+                    self._set_field(spec, geo, raw[j][i][2])
+                path = Path(self.out_dir, self._tag + '-checks', f'rho{i:02}',
+                            f'level{self._levels[i]}', 'fixed' if fixed_er else 'root', axis, f'j{j}')
+                path.mkdir(parents=True)
+                requests.append((axis, j, self._schedule(path, spec, geo, finer)))
+        self.wait()
+        passed, joint = True, []
+        suspect = {}
+        if not fixed_er and self._seed is not None and not np.isclose(
+                raw[0][i][2], self._seed[i], rtol=.5, atol=self.accuracy.er_atol):
+            suspect[0] = [self._seed[i]]
+        for axis, j, job in requests:
+            result = self._read_face(job, i, species, geo)
+            test = self.accuracy.compare(raw[j][i], result)
+            if not fixed_er and (test['er_sign_change'] or not np.isclose(
+                    result[2], raw[j][i][2], rtol=.5, atol=self.accuracy.er_atol)):
+                suspect.setdefault(j, []).append(result[2])
+            if not j:
+                reference_base = result
+            elif not fixed_er:
+                # Same step in gradient space on both meshes. Compare the
+                # numerator before dividing, including both flux noise floors.
+                response = self.accuracy.compare_response(raw[0][i], raw[j][i], reference_base, result)
+                test['response'] = response
+                test['passed'] &= response['passed']
+            self._record(event='check', face=i, rho=float(self.rho[i]), reason=reason,
+                         probe=j, axis=axis, level=self._levels[i], settings=self._settings[i],
+                         fixed_Er=fixed_er, working_Er=raw[j][i][2], reference_Er=result[2], **test)
+            passed &= test['passed']
+            if axis == 'joint':
+                joint.append((job, result))
+        for j, fields in suspect.items():
+            job, result = joint[j]
+            self._scan_current(i, j, job, [*fields, raw[j][i][2], result[2]], species, geo)
+        return passed, joint
 
-        # perturbed temperature cases
-        for stype in species.T_evolve_keys:
-            dkT_j = self.dkap_jk[pert_id]
-            pflux_sj, qflux_sj = results[pert_id]
-            dpflux_dkT_sj = (pflux_sj - pflux0_sj) / dkT_j
-            dqflux_dkT_sj = (qflux_sj - qflux0_sj) / dkT_j
-            species.add_dflux_dkT(stype, dpflux_dkT_sj, dqflux_dkT_sj, None)
-            pert_id = pert_id + 1
+    def _scan_current(self, i, j, joint, fields, species, geo):
+        """Diagnose a suspected root change on the jointly refined mesh."""
+        spec = self._job_inputs[joint]
+        general = spec["general"]
+        lo = min(*fields, general.get("er_min", -100.))
+        hi = max(*fields, general.get("er_max", 100.))
+        # Include the actual solutions as well as samples between them.
+        sample = np.unique(np.r_[np.linspace(lo, hi, 9), fields,
+                                 np.linspace(min(fields), max(fields), 5)])
+        settings = self.accuracy.refined(self._settings[i])
+        jobs = []
+        for k, field in enumerate(sample):
+            request = deepcopy(spec)
+            request["general"]["ambipolarsolve"] = False
+            self._set_field(request, geo, field)
+            folder = Path(joint).parent / f"scan{k:02}"
+            folder.mkdir()
+            jobs.append(self._schedule(folder, request, geo, settings))
+        self.wait()
+        charges = np.asarray(spec["speciesparameters"]["zs"])
+        current = [float(charges @ self._read_face(job, i, species, geo)[0]) for job in jobs]
+        intervals = root_intervals(sample, current, settings['er_search_tolerance_f'])
+        self._record(event="current_scan", face=i, rho=float(self.rho[i]), probe=j,
+                     level=self._levels[i]+1, Er=sample.tolist(), current=current, intervals=intervals)
+        if len(intervals) != 1 or not np.any(np.abs(current) > settings['er_search_tolerance_f']):
+            raise RuntimeError(f"Ambiguous SFINCS electric-field branch at rho={self.rho[i]:.8g}, "
+                               f"probe={j}. Inspect current_scan in evaluations.jsonl")
 
     def wait(self):
         try:
@@ -243,7 +459,7 @@ class SFINCS_FluxModel(FluxModel):
         cancel_jobs(jobs)
 
     def run_sfincs(self, rho, kns, kts, species, geo, pert_id):
-        trial = trial_tag(self.time)
+        trial = getattr(self, '_tag', trial_tag(self.time))
 
         # get profile values on flux grid
         # these are 2d arrays, e.g. ns = ns[species_idx, rho_idx]
@@ -257,7 +473,6 @@ class SFINCS_FluxModel(FluxModel):
         flux_dirs = [run_dir + f"/rho{n:02}" for n in np.arange(self.N_fluxtubes)]
         for r_id, flux_dir in enumerate(flux_dirs):
             os.mkdir(flux_dir)
-            input_file = flux_dir + "/input.namelist"
 
             sfincs_namelist = deepcopy(self.namelist)
             sfincs_namelist["speciesparameters"]["nhats"] = (ns[:, r_id]).tolist()
@@ -268,14 +483,60 @@ class SFINCS_FluxModel(FluxModel):
 
             geo_file_path = os.path.abspath(os.fspath(geo.geo_file).strip())
             geo_filename = os.path.basename(geo_file_path)
-            shutil.copyfile(geo_file_path, os.path.join(flux_dir, geo_filename))
             sfincs_namelist["geometryparameters"]["equilibriumfile"] = geo_filename
 
-            self.write_sfincs_input(input_file,sfincs_namelist)
-            flux_files.append(self.submit_sfincs_job(flux_dir))
-            if hasattr(self, "_submitted"):
-                self._submitted[flux_files[-1]] = sfincs_namelist["speciesparameters"]
+            if getattr(self, 'warm_start', False):
+                seed = self._probe_seed if pert_id else self._seed
+                if seed is not None:
+                    self._set_field(sfincs_namelist, geo, seed[r_id])
+            settings = self._settings[r_id] if hasattr(self, '_settings') else {}
+            flux_files.append(SFINCS_FluxModel._schedule(self, Path(flux_dir), sfincs_namelist, geo, settings))
         return flux_files
+
+    def _set_field(self, spec, geo, er):
+        a_hat = self._wout_radius if geo.geo_option == "desc" else geo.a_minor
+        spec['physicsparameters']['dphihatdrn'] = float(-a_hat * er)
+
+    def _schedule(self, folder, spec, geo, settings):
+        for key, value in settings.items():
+            group = 'general' if key == 'er_search_tolerance_f' else 'resolutionparameters'
+            spec[group][key] = value
+        eq = spec['geometryparameters']['equilibriumfile']
+        if getattr(self, '_geometry', None):
+            # Link to a private snapshot, never to the user's mutable wout.
+            snapshot = Path(self.out_dir) / ('wout-' + self._geometry + '.nc')
+            if not snapshot.exists():
+                shutil.copyfile(os.fspath(geo.geo_file).strip(), snapshot)
+                if _digest(snapshot) != self._geometry:
+                    raise RuntimeError("SFINCS equilibrium changed while being copied")
+            try:
+                os.link(snapshot, folder / eq)
+            except OSError:
+                shutil.copyfile(snapshot, folder / eq)
+        else:
+            shutil.copyfile(os.fspath(geo.geo_file).strip(), folder / eq)
+        self.write_sfincs_input(str(folder / 'input.namelist'), spec)
+        cached = None
+        if getattr(self, 'cache_enabled', False):
+            # Exact, run-local cache. This includes the field seed, bounds, tolerances,
+            # stencil inputs, normalization, physics, wout and executable contents.
+            key = (self._geometry, self._executable, _digest(folder / 'input.namelist'))
+            cached = self._cache.get(key)
+        if cached is None:
+            job = self.submit_sfincs_job(str(folder))
+        else:
+            # Carry original evidence, then revalidate before using the raw result.
+            for name in ('sfincsOutput.h5', 'output.out'):
+                shutil.copyfile(Path(cached).with_name(name), folder / name)
+            job = str(folder / 'sfincsOutput.h5')
+            self._record(event='cache_hit', source=os.path.relpath(cached, self.out_dir),
+                         target=os.path.relpath(job, self.out_dir))
+        if hasattr(self, '_submitted'):
+            self._submitted[job] = spec['speciesparameters']
+            self._job_inputs[job] = spec
+            if self.cache_enabled:
+                self._job_keys[job] = key
+        return job
 
     def submit_sfincs_job(self, flux_dir):
         # Wait before reusing a resource slot. With FIFO submission each slot
@@ -341,24 +602,37 @@ class SFINCS_FluxModel(FluxModel):
             raise ValueError("Nonfinite dPhiHatdrN")
 
     @staticmethod
-    def _check_solver_log(path):
-        # One KSP solve per trial field in v3 linear ambipolar mode. Do not
-        # treat SNES's intentional single nonlinear step as KSP divergence.
-        trials = successes = 0
+    def _check_solver_log(path, fixed=False):
+        # Check each trial independently. For zero drive the residual can
+        # vanish at initialization, so PETSc legitimately does no KSP work.
+        trials = []
         brent = False
         with Path(path).with_name("output.out").open(errors="replace") as log:
             for line in log:
                 if any(s in line for s in ("Linear solve did not converge", "KSP_DIVERGED",
                                            "(KSP) did not converge", "PETSC ERROR", "DIVERGED_LINEAR_SOLVE")):
                     raise RuntimeError(f"SFINCS linear solve failed in {path}: {line.strip()}")
-                trials += line.count("Solving with Er =")
-                successes += line.count("Linear solve converged due to CONVERGED_")
+                if ("Entering main solver loop." if fixed else "Solving with Er =") in line:
+                    trials.append(dict(ksp=0, residuals=[], done=False))
+                if trials:
+                    trial = trials[-1]
+                    trial["ksp"] += line.count("Linear solve converged due to CONVERGED_")
+                    if "Residual function norm:" in line:
+                        token = line.split("Residual function norm:", 1)[1].split()[0]
+                        trial["residuals"].append(float(token.replace("D", "E")))
+                    if "Done with the main solve." in line:
+                        trial["done"] = True
                 brent |= "Brent algorithm successful" in line
-        if not brent or trials < 3 or trials != successes:
-            raise RuntimeError(f"Missing SFINCS Brent/KSP confirmation ({successes}/{trials}) in {path}")
+        valid = sum(t["ksp"] == 1 or (t["ksp"] == 0 and t["done"] and t["residuals"] == [0.])
+                    for t in trials)
+        complete = len(trials) == 1 if fixed else brent and len(trials) >= 3
+        if not complete or valid != len(trials):
+            raise RuntimeError(f"Missing SFINCS Brent/KSP confirmation ({valid}/{len(trials)}) in {path}")
 
     def _check_result(self, path, f, rho, geo, particle):
-        self._check_solver_log(path)
+        request = getattr(self, "_job_inputs", {}).get(path, self.namelist)
+        fixed = not request["general"].get("ambipolarsolve", True)
+        self._check_solver_log(path, fixed=fixed)
 
         def match(key, expected):
             value = np.asarray(f[key][()])
@@ -381,61 +655,74 @@ class SFINCS_FluxModel(FluxModel):
         er = np.asarray(f["Er"][()])
         if er.size != 1 or not np.isfinite(er.item()):
             raise ValueError(f"Invalid SFINCS Er in {path}")
-        # This build only refreshes Er after the search. dPhiHatd* may
-        # still contain the initial guess. Test the actual returned flux.
+        # Some v3 builds leave dPhiHatd* at the initial guess. Test the
+        # actual returned charge flux independently of potential metadata.
         flux = np.asarray(expected["zs"]) * particle
         residual, scale = abs(np.sum(flux)), np.max(np.abs(flux))
-        ftol = self.namelist["general"].get("er_search_tolerance_f", 1.e-10)
+        ftol = request["general"].get("er_search_tolerance_f", 1.e-10)
+        if getattr(self, 'certify_steady', False):
+            for grid in ('Ntheta', 'Nzeta', 'Nxi', 'Nx', 'solverTolerance'):
+                match(grid, request['resolutionparameters'][grid.lower()])
+        if fixed:
+            # A fixed-field reference generally has nonzero radial current.
+            match("Er", -request["physicsparameters"]["dphihatdrn"] / float(f["aHat"][()]))
+            return
         limit = min(ftol, self.current_atol + self.current_rtol * scale)
         if not np.isfinite(residual) or residual > limit:
             raise RuntimeError(f"SFINCS ambipolarity failed in {path}: Er={er.item():.9g}, "
                                f"|sum Z Gamma|={residual:.4g}, max|Z Gamma|={scale:.4g}, "
                                f"limit={limit:.4g}. Check the root and Er_search_tolerance_f.")
 
-    def read_sfincs_fluxes(self, outs_j, species, geo, norms):
+    def _read_face(self, out, r_id, species, geo):
         import h5py
+        er = None
+        with h5py.File(out, 'r') as f:
+            def scalar(key):
+                value = np.asarray(f[key][...])
+                if value.size != 1:
+                    raise ValueError(f"Malformed SFINCS status {key}: {out}")
+                return value.item()
 
+            true = scalar("integerToRepresentTrue") if "integerToRepresentTrue" in f else 1
+            if "finished" not in f or scalar("finished") != true:
+                raise RuntimeError(f"SFINCS output is not marked finished: {out}")
+            if "didNonlinearCalculationConverge" in f and scalar("didNonlinearCalculationConverge") != true:
+                raise RuntimeError(f"SFINCS nonlinear solve did not converge: {out}")
+            if "includePhi1" in f:
+                include_phi1 = scalar("includePhi1") == true
+            else:
+                # Older files may omit the configuration metadata.
+                include_phi1 = self.namelist["physicsparameters"].get("includephi1", False)
+            suffix = "vd" if include_phi1 else "vm"
+
+            def final_flux(kind):
+                data = f[f"{kind}Flux_{suffix}_rN"]
+                if data.ndim != 2 or data.shape[0] != species.N_species or data.shape[1] == 0:
+                    raise ValueError(f"Malformed SFINCS {kind} flux array: {out}")
+                if "NIterations" in f and scalar("NIterations") != data.shape[1]:
+                    raise ValueError(f"Incomplete SFINCS {kind} flux history: {out}")
+                y = data[:, -1]
+                if not np.all(np.isfinite(y)):
+                    raise ValueError(f"Nonfinite SFINCS {kind} flux: {out}")
+                return y
+
+            particle = final_flux("particle")
+            heat = final_flux("heat")
+            if self.namelist.get("general", {}).get("ambipolarsolve", False):
+                self._check_result(out, f, self.rho[r_id], geo, particle)
+                er = float(np.asarray(f['Er'][()]).item())
+        if getattr(self, 'cache_enabled', False):
+            self._cache[self._job_keys[out]] = out
+        return particle, heat, er
+
+    def read_sfincs_fluxes(self, outs_j, species, geo, norms):
         if len(outs_j) != self.N_fluxtubes:
             raise ValueError("SFINCS requires one output per transport face")
-        pflux = np.zeros((species.N_species, self.N_fluxtubes))
-        qflux = np.zeros_like(pflux)
+        return self._normalize(self._read_batch(outs_j, species, geo), species, geo, norms)
 
-        for r_id, out in enumerate(outs_j):
-            with h5py.File(out, 'r') as f:
-                def scalar(key):
-                    value = np.asarray(f[key][...])
-                    if value.size != 1:
-                        raise ValueError(f"Malformed SFINCS status {key}: {out}")
-                    return value.item()
-
-                true = scalar("integerToRepresentTrue") if "integerToRepresentTrue" in f else 1
-                if "finished" not in f or scalar("finished") != true:
-                    raise RuntimeError(f"SFINCS output is not marked finished: {out}")
-                if "didNonlinearCalculationConverge" in f and scalar("didNonlinearCalculationConverge") != true:
-                    raise RuntimeError(f"SFINCS nonlinear solve did not converge: {out}")
-                if "includePhi1" in f:
-                    include_phi1 = scalar("includePhi1") == true
-                else:
-                    # Older files may omit the configuration metadata.
-                    include_phi1 = self.namelist["physicsparameters"].get("includephi1", False)
-                suffix = "vd" if include_phi1 else "vm"
-
-                def final_flux(kind):
-                    data = f[f"{kind}Flux_{suffix}_rN"]
-                    if data.ndim != 2 or data.shape[0] != species.N_species or data.shape[1] == 0:
-                        raise ValueError(f"Malformed SFINCS {kind} flux array: {out}")
-                    if "NIterations" in f and scalar("NIterations") != data.shape[1]:
-                        raise ValueError(f"Incomplete SFINCS {kind} flux history: {out}")
-                    y = data[:, -1]
-                    if not np.all(np.isfinite(y)):
-                        raise ValueError(f"Nonfinite SFINCS {kind} flux: {out}")
-                    return y
-
-                pflux[:, r_id] = final_flux("particle")
-                qflux[:, r_id] = final_flux("heat")
-                if self.namelist.get("general", {}).get("ambipolarsolve", False):
-                    self._check_result(out, f, self.rho[r_id], geo, pflux[:, r_id])
-
+    def _normalize(self, group, species, geo, norms):
+        pflux = np.stack([face[0] for face in group], axis=1).astype(float)
+        qflux = np.stack([face[1] for face in group], axis=1).astype(float)
         # SFINCS rN particle/energy units are nbar*vbar/Rbar and
         # nbar*vbar^3*mbar/Rbar. Invert the same discrete face factors as
         # Species.Fn_plus and Species.Fp_plus, respectively.

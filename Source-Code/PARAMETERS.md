@@ -1,6 +1,6 @@
 # 输入参数索引
 
-适用于 `T3D-lyh 42eed17`。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。
+适用于 `T3D-lyh b0aa045`。先设置网格、平衡和演化变量，再按需选择体源与穿面通量。各节标明参数在 TOML 中的实际位置。
 
 键名区分大小写。默认值指省略该键时的取值。标为“未设”的键直接省略。布尔值用 `true` 或 `false`，相对路径从运行目录解析。外部程序的原生模板参数由各程序定义。
 
@@ -746,6 +746,39 @@ frame = 0
 | `mpis_per_sfincs` | 1 | 正整数 | 每个磁面 case 的 MPI 进程数。 |
 | `cpus_total` | 可见 CPU 数（优先进程 affinity） | 正整数；至少覆盖一个 case | 最大并发 case 按 cpus_total / (cpus_per_sfincs × mpis_per_sfincs) 向下取整；Polaris 另受实分节点约束。 |
 | `label` | "SFINCS" | 输出标签 | 模型选择名也接受 sfincs；SFINCS 输出换算后按 T3D √(T/m) 约定，可与 GX 相加。 |
+
+#### 分辨率与稳态复检 `[[model]]`
+
+在同一 SFINCS 模型表内启用[自动复检](closures.html#sfincs-convergence)。关闭 `evolve_equilibrium` 并保持平衡文件不变。在 `[time]` 中设置正的 `rms_converged`，为验证步预留步数和时间。联用 GX 且需要自动复检或导数复用时，关闭 GX 的 `build_ReLU`。下列容差用于比较两种精度下的解，单次求解仍须独立通过双极性检验。
+
+```toml
+[[model]]
+model = "SFINCS"
+sfincs_convergence = true
+sfincs_check_interval = 10
+```
+
+| 参数 | 默认 | 类型、单位或可选值 | 含义与生效条件 |
+|---|---|---|---|
+| `sfincs_convergence` | `false` | 布尔 | 演化起点与稳态候选逐面完整检查，期间轮换抽查。最终需额外接受一步并复核稳态。 |
+| `sfincs_check_interval` | 10 | 正整数 | 每隔指定数量的已接受时间步，在一个磁面联合加密。Newton 迭代与拒绝步不计。 |
+| `sfincs_max_refinements` | 2 | 非负整数 | 每面在本次演化中允许提升工作精度的总次数。0 表示只检查，失败即报错。 |
+| `sfincs_refinement_factor` | 1.25 | 大于 1 的有限实数 | 网格数乘此倍数后向上取整，两个角向网格向上取奇数。 |
+| `sfincs_flux_rtol` | 0.02 | 非负有限实数 | 逐组分检查粒子通量、热通量时共用的相对容差。 |
+| `sfincs_particle_atol` | `1e-12` | 非负有限实数，无量纲 | SFINCS 原始 `particleFlux_vm_rN` 的绝对容差。 |
+| `sfincs_heat_atol` | `1e-12` | 非负有限实数，无量纲 | SFINCS 原始 `heatFlux_vm_rN` 的绝对容差。 |
+| `sfincs_er_rtol` | 0.02 | 非负有限实数 | 双极电场的相对容差。 |
+| `sfincs_er_atol` | `1e-3` | 非负有限实数，kV/m | 双极电场的绝对容差，也限定近零电场允许异号的范围。 |
+
+#### 减少重复计算 `[[model]]`
+
+以下开关可独立使用，详见[复用条件](closures.html#sfincs-reuse)。显式推进 `[time].alpha = 0` 自动跳过 SFINCS 梯度扰动。
+
+| 参数 | 默认 | 类型、单位或可选值 | 含义与生效条件 |
+|---|---|---|---|
+| `sfincs_warm_start` | `false` | 布尔 | 基础计算沿用同一磁面上一接受步的基础电场初猜。扰动计算使用当前基础解的电场。 |
+| `sfincs_cache` | `false` | 布尔 | 在一次运行内复用完全相同输入的结果，须保留原始作业日志和 HDF5。 |
+| `sfincs_reuse_jacobian` | `false` | 布尔 | 同一时间步内按条件复用局部通量对梯度的导数。接受前用候选态复核隐式离散残差。 |
 
 <!-- 外部程序 | KNOSOS | knosos-仿星器新经典通量 -->
 <a id="flux-knosos"></a>

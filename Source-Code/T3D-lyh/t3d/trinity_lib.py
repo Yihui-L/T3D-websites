@@ -1,6 +1,7 @@
 import numpy as np
 import sys
 import os
+from copy import copy, deepcopy
 
 from t3d.Grid import Grid
 from t3d.Time import Time
@@ -98,11 +99,16 @@ class TrinityEngine():
 
     # End of __init__ function
 
-    def _evaluate_transport_terms(self):
+    def _evaluate_transport_terms(self, mode="normal"):
         self.time.diagnostics_current = False
+        self.time.evaluation_mode = mode
         models = tuple(self.flux_models.get_models_list())
         sources = tuple(self.source_models.get_sources_list())
         try:
+            for backend in (*models, *sources):
+                setter = getattr(backend, "set_evaluation", None)
+                if setter is not None:
+                    setter(mode)
             self._compute_transport_terms(models, sources)
         except BaseException:
             for backend in (*models, *sources):
@@ -144,6 +150,24 @@ class TrinityEngine():
                 model.collect_results(self.species, self.geometry, self.norms)
         self.time.diagnostics_current = True
 
+    def _candidate_defect(self):
+        """Test a lagged-Jacobian candidate with actual fluxes and sources."""
+        # Isolate writable flux/derivative dictionaries, labeled sources and
+        # the source Jacobian. The accepted profiles and BDF history stay put.
+        trial = copy(self)
+        trial.solver = copy(self.solver)
+        trial.species = deepcopy(self.species, {id(self.grid): self.grid, id(self.norms): self.norms})
+        y = self.solver.y_new
+        trial.species.get_profs_from_vec(y)
+        current = self.time.diagnostics_current
+        try:
+            trial._evaluate_transport_terms("diagnostic")
+            spatial = trial.solver.spatial_residual(trial.species)
+            defect = trial.solver.discrete_defect(y, spatial, self.time)
+            return trial.solver.profile_rms(defect/self.time.d1(self.time.step_idx), y)
+        finally:
+            self.time.diagnostics_current = current
+
     def _refresh_final_diagnostics(self):
         if self.time.diagnostics_current:
             return
@@ -161,6 +185,14 @@ class TrinityEngine():
     def evolve_profiles(self):
         evaluated = False
         retries = 0
+        backends = (*self.flux_models.get_models_list(), *self.source_models.get_sources_list())
+        certify = any(getattr(m, "certify_steady", False) is True for m in backends)
+        if (certify or any(getattr(m, "reuse_jacobian", False) is True for m in backends)):
+            if any(getattr(m, "build_ReLU", False) is True for m in backends):
+                raise ValueError("Disable GX build_ReLU for repeated transport residual checks")
+        self.time.steady_certified = False
+        verifying = False
+        fresh = False
         # A run with prescribed n and T is meaningful as a diagnostic, but
         # there is no unknown to time advance or send to the transport solver.
         stopped = check_for_stop_file("stop")
@@ -188,11 +220,22 @@ class TrinityEngine():
                 self.solver.reset = False
                 self.time.diagnostics_current = False
 
-            self._evaluate_transport_terms()
+            self._evaluate_transport_terms("fresh" if fresh else "normal")
+            fresh = False
             evaluated = True
 
             # solve transport equations
             self.solver.solve(self.species, self.time)
+            if (certify and self.time.iter_idx == 0 and np.isfinite(self.time.rms)
+                    and self.time.steady_rms < self.time.rms_converged):
+                # Re-solve this same iterate with the verified closure. In
+                # particular, do not shift the BDF2 history a second time.
+                self._evaluate_transport_terms("final")
+                self.solver.solve(self.species, self.time, repeat=True)
+                verifying = (np.isfinite(self.time.rms)
+                             and self.time.steady_rms < self.time.rms_converged)
+                info(f"Full steady-state check: residual = {self.time.steady_rms:.3e}, "
+                     f"verification step = {verifying}")
             rms = self.time.rms
 
             if self.time.iter_idx == 0:
@@ -212,15 +255,26 @@ class TrinityEngine():
             self.logger.save(self.species, self.solver, self.time)
 
             finite = np.isfinite(rms)
-            if (finite and self.time.iter_idx == 0
+            if (not certify and finite and self.time.iter_idx == 0
                     and self.time.steady_rms < self.time.rms_converged):
                 info(f"Transport residual is below rms_converged: {self.time.steady_rms:.3e} "
                      "per unit of normalized time.")
                 break
 
-            if finite and (rms < self.time.newton_threshold
-                           or (self.time.iter_idx == self.time.max_newton_iter-1 and rms < self.time.newton_tolerance)
-                           or self.time.alpha == 0):
+            tolerance = self.time.newton_threshold
+            if self.time.iter_idx == self.time.max_newton_iter-1:
+                tolerance = max(tolerance, self.time.newton_tolerance)
+            accept = finite and (rms < tolerance or self.time.alpha == 0)
+            if (accept and self.time.alpha > 0
+                    and any(getattr(m, "reused_derivatives", False) is True for m in backends)):
+                defect = self._candidate_defect()
+                info(f"Transport candidate with lagged slopes: implicit RMS = {defect:.3e}")
+                finite = np.isfinite(defect)
+                accept = finite and defect < tolerance
+                # A failed probe is at most a Newton iterate. Force a fresh
+                # Jacobian there, or at the rolled-back state on a retry.
+                fresh = not accept
+            if accept:
                 self.time.prev_step_success = True
                 self.time.arrival_order = 2 if self.time.dm1(self.time.step_idx) != 0 else 1
                 self.time.step_idx += 1
@@ -235,6 +289,10 @@ class TrinityEngine():
                 self.time.iter_idx = 0
                 self.solver.advance(self.species)
                 self.time.diagnostics_current = False
+                for backend in backends:
+                    accepted = getattr(backend, "on_step_accepted", None)
+                    if accepted is not None:
+                        accepted()
 
                 changed_profiles = False
                 if self.physics.update_edge:
@@ -255,7 +313,22 @@ class TrinityEngine():
                     self.time.dtau = min(2.0*self.time.dtau, self.time.dtau_max)
                     info(f"\n{'':>13}*** Increasing timestep at time index {self.time.step_idx} ({colored(f'{rms:.3e}', 'blue')} < {self.time.dtau_increase_threshold:.3e}). ***")
 
+                if verifying:
+                    verifying = False
+                    stopped = check_for_stop_file("stop")
+                    if not stopped:
+                        # Evaluate the accepted profiles, including boundary
+                        # feedback, without a fictitious second solve/advance.
+                        self._evaluate_transport_terms("terminal")
+                        spatial = self.solver.spatial_residual(self.species)
+                        self.time.steady_rms = self.solver.profile_rms(spatial, self.solver.y_curr)
+                        self.time.implicit_rms = np.nan
+                        self.time.steady_certified = bool(self.time.steady_rms < self.time.rms_converged)
+                        info(f"Post-step steady-state check: residual = {self.time.steady_rms:.3e}, "
+                             f"certified = {self.time.steady_certified}")
+
             elif not finite or self.time.iter_idx == self.time.max_newton_iter-1:
+                verifying = False
                 info(f"Transport solve rejected at iteration {self.time.iter_idx} (rms = {rms:.3e}).")
                 self.solver.reset_timestep(self.species, self.time)
                 self.time.diagnostics_current = False
@@ -282,12 +355,16 @@ class TrinityEngine():
                 self.logger.write_adios2(self.trinity_infile)
             sys.stdout.flush()
 
-            if check_for_stop_file("stop"):
+            stopped = stopped or check_for_stop_file("stop")
+            if stopped:
+                self.time.steady_certified = False
                 if self.time.iter_idx:
                     self.solver.y_curr = self.solver.y_m
                     self.species.get_profs_from_vec(self.solver.y_curr)
                     self.time.iter_idx = 0
                     self.time.diagnostics_current = False
+                break
+            if self.time.steady_certified:
                 break
 
         if evaluated:
@@ -306,6 +383,10 @@ class TrinityEngine():
         self.logger.export()
         self.logger.write_netCDF4(self.trinity_infile)
         self.logger.write_adios2(self.trinity_infile)
+        if certify and not self.time.steady_certified:
+            reason = ("stop requested" if stopped else "no evolved profiles" if not self.solver.N_profiles
+                      else "N_steps reached" if self.time.step_idx >= self.time.N_steps else "t_max reached")
+            raise RuntimeError(f"Steady-state certification incomplete: {reason} at step {self.time.step_idx}")
 
 
 # a class for handling normalizations in Trinity

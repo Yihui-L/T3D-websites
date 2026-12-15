@@ -94,11 +94,20 @@
 <tr><td>时间</td><td>时间帧<br>s</td><td><code>[time].use_SI</code> 指定输入时间的单位。</td><td>输出 <code>t</code> 为归一化时间，乘以 <code>t_ref</code> 得到秒。</td></tr>
 </tbody></table></div>
 <p><code>pflux_*</code> 和 <code>qflux_*</code> 以 gyro-Bohm 单位归一化。计算穿面粒子率和热功率时，应读取上表中的有量纲字段。未独立演化的通道可能显示为零，核对双极性时应查阅 <a href="parameters.html#flux-sfincs">SFINCS</a> 的原始粒子通量。</p>
+<h3 id="sfincs-log">追溯 SFINCS 求值<a href="#sfincs-log" class="headerlink" aria-label="本段链接">¶</a></h3>
+<p>在 <a href="parameters.html#flux-sfincs-sfincs-outputs"><code>sfincs_outputs</code></a> 下找到本次运行的 <code>evaluations.jsonl</code>，按 <code>trial</code> 和 <code>mode</code> 区分试算及阶段。每行是一条事件记录。</p>
+<ul>
+  <li><code>check</code> 记录检查原因、磁面、扰动编号、精度级别、加密方向和误差限。<code>probe = 0</code> 对应基础剖面。<code>fixed_Er</code> 区分固定电场和重新求根。<code>response</code> 用于比较通量增量。</li>
+  <li><code>current_scan</code> 记录试探电场、对应的无量纲净电荷通量和可能含根的区间。有限扫描可能遗漏根。</li>
+  <li><code>cache_hit</code> 给出原作业和当前作业的相对路径，便于追溯复用的结果。</li>
+  <li><code>flux</code> 列出各面电场、实际提交作业数、导数是否复用以及最终采用的 HDF5 文件路径。</li>
+</ul>
 <h2 id="restart">导入与重启<a href="#restart" class="headerlink" aria-label="本段链接">¶</a></h2>
 <h3>选择输出帧</h3>
 <ol>
   <li><strong>恢复剖面</strong>时，先核对坐标和组分标签，再通过 <code>t_step_idx</code> 定位目标步，筛选 <code>t_iter_idx = 0</code> 的接受态记录。<a href="parameters.html#file-t3d-frame"><code>frame</code></a> 指记录索引，默认值 <code>-1</code> 指向末帧。</li>
   <li><strong>复用通量</strong>时，还要检查同一帧的 <code>t_diagnostics_valid</code>。达到终止时间或步数时，外部模型可能尚未对最终剖面求值。若标志为 <code>0</code>，应另选有效帧，或对终态单独求值。</li>
+  <li><strong>传递稳态剖面</strong>时，若开启 <a href="closures.html#sfincs-convergence">SFINCS 自动复检</a>，应确认 T3D 成功退出，末帧 <code>t_steady_certified = 1</code> 且 <code>t_diagnostics_valid = 1</code>。前者表示额外一步后的稳态检验通过，后者只说明诊断与剖面同步。未开启复检时，前者保持为 0。</li>
 </ol>
 <h3>按数据来源导入</h3>
 <ul>

@@ -90,8 +90,8 @@
 <p>固定平衡只固定磁面几何。剖面和梯度在输运迭代中更新，因此双极电场和新经典通量也可能改变。</p>
 <ol>
   <li><strong>准备输入</strong>　使用未经缩放的 VMEC 格式平衡。每个通量面以 <code>rN = ρ = √s</code> 指定位置，写入密度、温度及对 ρ 的导数。SFINCS 负责内部坐标换算，无需再除以 2ρ。</li>
-  <li><strong>逐面求解</strong>　T3D 为基础剖面和每个独立梯度扰动分别生成 <code>input.namelist</code>。SFINCS 用 Brent 方法求双极电场。并发任务数由 CPU 总预算、每个任务的 MPI 进程数与每进程线程数共同决定。</li>
-  <li><strong>核对结果</strong>　检查 <code>output.out</code> 中每个试探电场的线性求解状态，并核对 <code>sfincsOutput.h5</code> 中的磁面、物种、剖面、梯度和归一化。所有基础及扰动计算都通过后，才累加通量与导数。</li>
+  <li><strong>逐面求解</strong>　T3D 为基础剖面和所需的梯度扰动分别生成 <code>input.namelist</code>。SFINCS 用 Brent 方法求双极电场。并发任务数由 CPU 总预算、每个任务的 MPI 进程数与每进程线程数共同决定。</li>
+  <li><strong>核对结果</strong>　逐个试探电场检查 <code>output.out</code> 中的线性求解状态。若初始残差恰为零且求解已正常结束，可没有 KSP 迭代。再核对 <code>sfincsOutput.h5</code> 中的磁面、物种、剖面、梯度和归一化。所有基础及扰动计算都通过后，才累加通量与导数。</li>
 </ol>
 <h3>双极性检验</h3>
 <p>以原始粒子通量 <code>particleFlux_vm_rN</code> 的最后一列计算净电荷通量。以下各量均采用 SFINCS 无量纲单位。</p>
@@ -103,7 +103,33 @@
   <li><var>A</var> 为绝对容差 <code>sfincs_current_atol</code>，<var>R</var> 为相对容差 <code>sfincs_current_rtol</code>。两者用于控制通量很小时的绝对误差和正常流量下的相对误差。</li>
 </ul>
 <p class="note">完成标志 <code>finished = 1</code> 不能单独证明求解成功。若回读失败，先查线性收敛记录，再对照电场 <code>Er</code> 和电荷通量残差。部分 v3 输出中的电势导数可能仍保留初猜值。</p>
-<p>W7-X 低分辨率测试分别演化了离子温度，以及电子密度和两组分温度。另在一个磁面上用两个 MPI 进程复算。定量分析还需检查数值分辨率和电场根支。算例终点的通量是否有效，请核对 <a href="io.html#restart"><code>t_diagnostics_valid</code></a>。详见<a href="parameters.html#flux-sfincs">接口参数</a>。</p>
+<p>早期 W7-X 低分辨率测试覆盖了单独演化离子温度、同时演化电子密度与两组分温度两种情形，另在一个磁面用两个 MPI 进程复算。这些测试只验证接口流程。</p>
+<h3 id="sfincs-convergence">从单次求解到稳态验证<a href="#sfincs-convergence" class="headerlink" aria-label="本段链接">¶</a></h3>
+<p>固定平衡下，剖面变化仍会改变碰撞频率、双极电场和新经典通量。启用 <a href="parameters.html#flux-sfincs-sfincs-convergence"><code>sfincs_convergence</code></a> 后，T3D 在一次完整演化内执行以下检查。</p>
+<ol>
+  <li><strong>演化起点</strong>　逐面检查基础解及所需的梯度扰动解。单独增加 <code>Ntheta</code>、<code>Nzeta</code>、<code>Nxi</code>、<code>Nx</code>，单独将线性求解和电场求根残差容差缩小至十分之一，再联合改变六项。每次都与同一工作精度下的解比较。先固定工作解的电场，单独检查动理学通量。此时跳过求根容差检查，允许非零径向电流。随后重新求双极根并比较通量和电场。只有双极解能用于输运。</li>
+  <li><strong>演化期间</strong>　默认每接受 10 个时间步抽查一个磁面，只做联合加密，轮换覆盖各面。拒步和同一步内的 Newton 迭代不增加计数。若碰撞性指标 <var>n</var>/<var>T</var>²、梯度或电场变化较大，还会联合检查该面与相邻面。Newton 修正量不再下降、候选态残差检查失败或时间步重试时，对所有面做联合检查。</li>
+  <li><strong>稳态候选</strong>　空间平衡残差低于 <code>rms_converged</code> 时，逐面重复完整检查。若复算后仍达标，以通过检查的精度再推进一个接受步。</li>
+  <li><strong>验证步结束</strong>　在实际接受的剖面上逐面完整复检基础通量，重算源项，再验空间平衡。若未达标则继续演化。达到时间或步数上限仍未通过时，程序报错。只有通过后才可将<a href="io.html#restart">末态</a>传给下一轮自举电流与平衡计算。</li>
+</ol>
+<p>对每个组分的原始无量纲粒子通量和热通量，以及该面的电场 <var>E</var><sub>r</sub>，分别要求工作解 <var>x</var> 和加密解 <var>y</var> 满足 <code>|x − y| ≤ atol + rtol × max(|x|, |y|)</code>。对同一梯度扰动，还要比较两种精度下的通量增量。两次通量相减时，绝对容差取单次的两倍。若电场异号，还要求两者幅值均不超过 <code>sfincs_er_atol</code>。</p>
+<p>比较失败时，该面的基础解和扰动解一起改用联合加密的设置重新检查，超过<a href="parameters.html#flux-sfincs-sfincs-max-refinements">允许次数</a>即报错。</p>
+<p>当电场大幅跳变或加密前后出现超出近零容差的异号时，程序在联合加密的网格上扫描径向电流。若无法辨认根或发现多个候选区间，程序停止并留下<a href="io.html#sfincs-log">扫描记录</a>。有限采样不能证明电场根唯一，径向网格与时间步也需独立检验。</p>
+<h3 id="sfincs-reuse">哪些计算可以复用<a href="#sfincs-reuse" class="headerlink" aria-label="本段链接">¶</a></h3>
+<p>显式推进 <code>[time].alpha = 0</code> 自动跳过 SFINCS 梯度扰动。以下<a href="parameters.html#flux-sfincs-sfincs-warm-start">三个开关</a>默认关闭，彼此独立。</p>
+<ul>
+  <li><strong>电场初猜</strong>　基础计算用同一面上一接受步最后一次求得的基础电场设置 <code>dPhiHatdrN = −aHat × Er</code>。扰动计算用当前基础电场作为初猜。Brent 仍检查区间端点。初猜只影响求根过程，既不恢复分布函数，也不保证跟踪同一根支。</li>
+  <li><strong>相同输入缓存</strong>　本次运行中，平衡文件、可执行文件和 <code>input.namelist</code> 内容均相同时，复制原始日志和 HDF5 并重新验收。剖面或梯度改变时重新求解。</li>
+  <li><strong>局部导数</strong>　同一时间步的同一次尝试内，只有紧接一次完整导数计算的 Newton 迭代才可复用导数。剖面、梯度或电场变化过大时重新计算。每次仍评估当前基础通量，接受前还须用候选剖面复核隐式离散残差。未通过时重新计算导数。</li>
+</ul>
+<p>与 GX 联用时，自动复检和导数复用都要求关闭 GX 的 <code>build_ReLU</code>，以免额外求值改变代理模型。</p>
+<h3 id="sfincs-validation">W7-X 短步验证<a href="#sfincs-validation" class="headerlink" aria-label="本段链接">¶</a></h3>
+<p>在固定 VMEC 平衡上同时演化电子密度、离子温度和电子温度。在四个通量面上求解 SFINCS-lyh，T3D 推进两步，每步 10<sup>−7</sup> s。在同一低分辨率设置下，关闭分辨率复检，比较三项复用开关全部关闭和全部开启的结果。</p>
+<ul>
+  <li>作业数从 64 次降至 48 次，含候选剖面的实际通量复算。电场试算从 560 次降至 334 次。</li>
+  <li>末态三条剖面的最大相对差约为 1.1 × 10<sup>−12</sup>。有有效诊断的对应帧中，电子粒子通量和两组分热通量的最大相对差约为 6.6 × 10<sup>−5</sup>。</li>
+</ul>
+<p>另在两个通量面开启复检。平坦剖面通过了验证步。有梯度的粗网格算例在 ρ = 0.28 未通过，程序拒绝写入稳态通过标志。以上短测只验证接口，不能据此推断长时间演化的误差和加速比。</p>
   </div>
   <p class="related" id="changes"><a href="changes.html#closures">查阅本章对应的维护改动 →</a></p>
 </section>

@@ -2,7 +2,7 @@
 
 TRINITY3D · 一维径向输运
 
-原版 T3D 对应上游 v0.1.0 提交 `74a06df`。本仓库的 `Source-Code/T3D-lyh/` 保存维护版 `42eed17` 的源码。本页按模块说明物理模型、方程、I/O 和相对原版的累计修改。[原版源码](https://bitbucket.org/gyrokinetics/t3d) · [T3D-lyh 源码](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh)
+原版 T3D 对应上游 v0.1.0 提交 `74a06df`。本仓库的 `Source-Code/T3D-lyh/` 保存维护版 `b0aa045` 的源码。本页按模块说明物理模型、方程、I/O 和相对原版的累计修改。[原版源码](https://bitbucket.org/gyrokinetics/t3d) · [T3D-lyh 源码](https://github.com/Yihui-L/T3D-websites/tree/main/Source-Code/T3D-lyh)
 
 维护此页时，将同一功能或影响范围的修改并入已有条目，独立主题另列一项。条目随源码更新，说明当前行为、适用范围及相关验证。
 
@@ -131,6 +131,8 @@ TRINITY3D · 一维径向输运
 - **GX 闭合：** ReLU 代理保留有符号的湍流能量交换 H 及梯度；先用完整物种集构造受约束梯度扰动，再筛选动力学组分。修复逐半径／角度的 GEQDSK 读取，并检查单样本与非有限输出。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/GX.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_backend_state_and_diagnostics.py)
 - **GS2-QL：** 修复 GEQDSK 初始化和逐面读取；修正纯静电、零流剪切极限、单 k_y 取样以及有符号的组分权重。准线性模型见 Giacomin 等（2025）。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/GS2_QL.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_gs2_ql_geometry_and_metric.py)
 - **SFINCS 接口与双极性**　平衡须含实际尺寸和场强。按正确顺序生成输入，控制并行预算。核对每次电场试算的线性收敛记录、HDF5 状态、实际剖面和净电荷通量，再统一提交基础和扰动结果。 [源码](T3D-lyh/t3d/flux_models/SFINCS.py) · [测试](T3D-lyh/tests/unit/test_sfincs_ambipolar.py)
+- **SFINCS 收敛性与稳态验证**　启用 `sfincs_convergence` 后，T3D 在起点与稳态候选逐面检查分辨率和容差，期间轮换抽查。额外接受一步并复核末态后才标记 `t_steady_certified = 1`。 [精度判据](T3D-lyh/t3d/flux_models/_sfincs_accuracy.py) · [演化流程](T3D-lyh/t3d/trinity_lib.py)
+- **SFINCS 调用与复用**　显式推进跳过梯度扰动。电场初猜、相同输入缓存和同一步内的局部梯度导数复用分别控制，默认均关闭。复用导数时，接受前重新计算候选态的隐式残差。 [参数](PARAMETERS.md#flux-sfincs) · [源码](T3D-lyh/t3d/flux_models/SFINCS.py)
 - **GS2／NEO／KNOSOS 作业：** 用有界 CPU 调度和退出状态代替背景 shell 猜测；NEO 的输入解析器成功后才求解，KNOSOS 的径向输出必须齐全。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/_external.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_external_transport_jobs.py)
 - **GX GPU 与 MPI 调度：** 本机按设备分组、每个任务按 GPU 数申请 MPI 秩；修正 Polaris 三卡分配，支持 Slurm／自定义启动器限流和可选的无进展报错。调度测试未用真实 GPU 或 Slurm。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/flux_models/GX.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_external_transport_jobs.py)
 - **拒步、缓存与失败清理：** 每次运行使用独立目录，步／迭代／拒步重试有独立标识；检查子进程退出和全部预期输出，终止仍在运行的兄弟作业。GX 仅把已成功并与同一几何匹配的检查点作热启动，不复用旧通量。 [源码](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/t3d/trinity_lib.py) · [测试](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/tests/unit/test_external_transport_jobs.py)

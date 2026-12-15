@@ -5,10 +5,10 @@ The [public source directory](https://github.com/Yihui-L/T3D-websites/tree/main/
 | Record | Identifier |
 | --- | --- |
 | Upstream release | [gyrokinetics/t3d](https://bitbucket.org/gyrokinetics/t3d), v0.1.0, source commit `74a06dfdf8e005e6bc72ef79859413ba69abd626` |
-| Maintained source revision | `42eed17a7efb798fe2a45375897de4d08218f5c6` |
-| Source archive used for verification | Private repository `Yihui-L/T3D-docs`, commit `db230ae4c769cde18e70ea1d69d779f095a63a08`, directory `T3D-lyh/` |
+| Maintained source revision | `b0aa045ae62e9dd6759b608ed8e2d8b86b88a324` |
+| Source archive used for verification | Private repository `Yihui-L/T3D-docs`, commit `508e21ed893ee7c2543a5e21ef40cccf032063a6`, directory `T3D-lyh/` |
 | Public copy | `Yihui-L/T3D-websites`, branch `main`, directory `Source-Code/T3D-lyh/` |
-| Shared Git tree | `dbcb3a6ff1c18ef2b41fed396d97ddc76be0308f` (165 tracked files) |
+| Shared Git tree | `0e5145d605834e9bb3923cd2d173dbea0a268b48` (169 tracked files) |
 
 ## Verify the source copy
 
@@ -25,6 +25,6 @@ Matching tree IDs verify that all tracked paths, file modes and contents match r
 
 ## Changes and license
 
-The [change record](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) traces transport history, geometry and discrete power balance (`fc4a678`), residuals, sources and backend job isolation (`0598b7e`), solver controls, diagnostics and external closures (`b8197ee`), face constraints, source consistency and geometry diagnostics (`6ecc1c6`), prescribed radial flux input (`d5ac1fe`), and opt-in geometry scaling and SFINCS result validation (`42eed17`).
+The [change record](https://yihui-l.github.io/T3D-websites/Source-Code/changes.html) traces transport history, geometry and discrete power balance (`fc4a678`), residuals, sources and backend job isolation (`0598b7e`), solver controls, diagnostics and external closures (`b8197ee`), face constraints, source consistency and geometry diagnostics (`6ecc1c6`), prescribed radial flux input (`d5ac1fe`), opt-in geometry scaling and SFINCS result validation (`42eed17`), and SFINCS resolution checks, transport verification and optional reuse (`b0aa045`).
 
 The source retains its [GPL-3.0-or-later notice](https://github.com/Yihui-L/T3D-websites/blob/main/Source-Code/T3D-lyh/LICENSE). The [full GPLv3 text](GPL-3.0.txt) accompanies the snapshot.
